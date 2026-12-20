@@ -46,13 +46,13 @@ export LAMBDA_STUBS="$HOME/Android/Sdk/build-tools/34.0.0/core-lambda-stubs.jar"
 `build.sh` 会自动加载项目根目录的 `.env`（如果有）。产物默认是：
 
 ```text
-build/GreenCharge-1.3.0.apk
+build/GreenCharge-1.4.0.apk
 ```
 
 想同时复制到其他位置：
 
 ```bash
-COPY_TO="$HOME/GreenCharge-1.3.0.apk" ./build.sh
+COPY_TO="$HOME/GreenCharge-1.4.0.apk" ./build.sh
 ```
 
 环境变量：
@@ -65,7 +65,7 @@ COPY_TO="$HOME/GreenCharge-1.3.0.apk" ./build.sh
 | `KEY_PASS` | 否 | 默认与 `KEYSTORE_PASS` 相同 |
 | `ANDROID_JAR` | 建议显式设置 | Android Platform 29 的 `android.jar` |
 | `LAMBDA_STUBS` | 建议显式设置 | dump 同级目录的 `core-lambda-stubs.jar`；脚本会先尝试从 PATH 中的 `d8` 自动定位 |
-| `OUT` | 否 | 默认 `build/GreenCharge-1.3.0.apk` |
+| `OUT` | 否 | 默认 `build/GreenCharge-1.4.0.apk` |
 | `COPY_TO` | 否 | 构建成功后的复制目标 |
 
 ## 3. 安装
@@ -73,7 +73,7 @@ COPY_TO="$HOME/GreenCharge-1.3.0.apk" ./build.sh
 将 APK 复制到手机存储（例如 `Download/DSH-Go/`），用文件管理器点开安装。或者：
 
 ```bash
-adb install -r build/GreenCharge-1.3.0.apk
+adb install -r build/GreenCharge-1.4.0.apk
 ```
 
 ## 在本机（Android 手机上的 Ubuntu proot）上重建

@@ -89,6 +89,20 @@
         <item name="android:colorControlHighlight">@color/green_ripple</item>
     </style>
 
+    <!-- Full-screen pure charging screen: no Material chrome, no light bars. -->
+    <style name="Theme.GreenCharge.Pure" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pure_background</item>
+        <item name="android:colorBackground">@color/pure_background</item>
+        <item name="android:statusBarColor">@color/pure_background</item>
+        <item name="android:navigationBarColor">@color/pure_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/pure_green</item>
+    </style>
+
     <!-- Typography -->
     <style name="GCTextHeadline" parent="">
         <item name="android:textSize">27sp</item>

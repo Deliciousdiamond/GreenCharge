@@ -61,4 +61,12 @@
 
     <!-- Static palette swatches shown in Settings -->
     <color name="swatch_dark_ink">#191D19</color>
+
+    <!-- Pure charging mode: true black with a green charging bolt -->
+    <color name="pure_background">#000000</color>
+    <color name="pure_green">#3DFFA8</color>
+    <color name="pure_title">#F2FFF7</color>
+    <color name="pure_subtitle">#9DB6A6</color>
+    <color name="pure_hint">#789083</color>
+    <color name="pure_note">#8AA196</color>
 </resources>

@@ -30,6 +30,7 @@ public final class OptimizeManager {
     public static final int DEFAULT_TIMEOUT = 30;
 
     private static final String KEY_MASTER = "master";
+    private static final String KEY_PURE_ACTIVE = "pure_active";
     private static final String KEY_DIM = "dim";
     private static final String KEY_BRIGHTNESS = "brightness";
     private static final String KEY_TIMEOUT_ON = "timeout_on";
@@ -70,6 +71,15 @@ public final class OptimizeManager {
 
     public static void setMasterEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_MASTER, enabled).apply();
+    }
+
+    /** Pure charging mode is a temporary override that outranks the normal mode. */
+    public static boolean isPureModeActive(Context context) {
+        return prefs(context).getBoolean(KEY_PURE_ACTIVE, false);
+    }
+
+    public static void setPureModeActive(Context context, boolean active) {
+        prefs(context).edit().putBoolean(KEY_PURE_ACTIVE, active).apply();
     }
 
     public static boolean isDimEnabled(Context context) {
@@ -195,22 +205,27 @@ public final class OptimizeManager {
     public static void sync(Context context, BatterySnapshot snapshot) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(context);
-            boolean desired = p.getBoolean(KEY_MASTER, false)
+            boolean pure = p.getBoolean(KEY_PURE_ACTIVE, false);
+            boolean desired = (pure || p.getBoolean(KEY_MASTER, false))
                     && snapshot != null && snapshot.isPlugged();
             boolean canWrite = canWriteSettings(context);
-            boolean dimWanted = desired && p.getBoolean(KEY_DIM, true) && canWrite;
-            boolean timeoutWanted = desired && p.getBoolean(KEY_TIMEOUT_ON, true) && canWrite;
-            boolean syncWanted = desired && p.getBoolean(KEY_SYNC, true);
-            boolean quietWanted = desired && p.getBoolean(KEY_QUIET, true) && canWrite;
-            boolean dndWanted = desired && p.getBoolean(KEY_DND, false) && hasDndAccess(context);
+            boolean dimWanted = desired && canWrite && (pure || p.getBoolean(KEY_DIM, true));
+            boolean timeoutWanted = desired && canWrite
+                    && (pure || p.getBoolean(KEY_TIMEOUT_ON, true));
+            boolean syncWanted = desired && (pure || p.getBoolean(KEY_SYNC, true));
+            boolean quietWanted = desired && canWrite && (pure || p.getBoolean(KEY_QUIET, true));
+            boolean dndWanted = desired && hasDndAccess(context)
+                    && (pure || p.getBoolean(KEY_DND, false));
+            int brightness = pure ? MIN_BRIGHTNESS : getBrightness(context);
+            int timeoutSeconds = pure ? 5 : getTimeoutSeconds(context);
 
             if (dimWanted) {
-                applyDim(context, p, getBrightness(context));
+                applyDim(context, p, brightness);
             } else {
                 restoreDim(context, p);
             }
             if (timeoutWanted) {
-                applyTimeout(context, p, getTimeoutSeconds(context));
+                applyTimeout(context, p, timeoutSeconds);
             } else {
                 restoreTimeout(context, p);
             }

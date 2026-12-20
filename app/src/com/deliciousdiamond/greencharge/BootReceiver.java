@@ -11,6 +11,9 @@ public class BootReceiver extends BroadcastReceiver {
         if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             return;
         }
+        // A pure-mode screen cannot survive a reboot; never leave its
+        // aggressive overrides behind without the corresponding UI.
+        OptimizeManager.setPureModeActive(context, false);
         BatterySnapshot snapshot = BatterySnapshot.read(context);
         if (snapshot.isPlugged()) {
             MonitorService.start(context);

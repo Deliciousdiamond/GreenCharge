@@ -114,6 +114,11 @@ public class MonitorService extends Service {
             ReminderPrefs.resetSessionFlags(this);
         }
         SessionStore.Session active = SessionStore.recordTick(this, snapshot);
+        if (OptimizeManager.isPureModeActive(this) && snapshot.isFull()) {
+            // The pure-mode Activity also notices full charge, but this keeps
+            // the override from lingering when it is in the background.
+            OptimizeManager.setPureModeActive(this, false);
+        }
         OptimizeManager.sync(this, snapshot);
         evaluateReminders(snapshot);
         updateMonitorNotification(snapshot, active);
@@ -125,6 +130,7 @@ public class MonitorService extends Service {
         handler.removeCallbacks(tickRunnable);
         SessionStore.finalizeActive(this, snapshot);
         ReminderPrefs.resetSessionFlags(this);
+        OptimizeManager.setPureModeActive(this, false);
         OptimizeManager.sync(this, snapshot);
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -174,6 +180,15 @@ public class MonitorService extends Service {
 
     private static String charSequence(CharSequence value) {
         return value == null ? "" : value.toString();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (OptimizeManager.isPureModeActive(this)) {
+            OptimizeManager.setPureModeActive(this, false);
+            OptimizeManager.sync(this, BatterySnapshot.read(this));
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

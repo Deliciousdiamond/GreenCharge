@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
     private TextView tvPower;
     private TextView tvTemp;
     private TextView tvEstimate;
+    private TextView btnPureMode;
     private TextView btnManageSave;
     private TextView btnOpenHistory;
     private TextView tvChartTitle;
@@ -115,6 +116,7 @@ public class MainActivity extends Activity {
 
     // Optimize
     private View cardOptMaster;
+    private View cardPure;
     private View cardPermWrite;
     private View cardPermDnd;
     private View cardOptions;
@@ -133,6 +135,7 @@ public class MainActivity extends Activity {
     private Switch switchQuiet;
     private Switch switchDnd;
     private TextView tvOptStatus;
+    private TextView btnPureOptimize;
     private TextView btnGrantWrite;
     private TextView btnGrantDnd;
     private TextView tvBrightness;
@@ -209,6 +212,16 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         BatterySnapshot snapshot = BatterySnapshot.read(this);
+        if (OptimizeManager.isPureModeActive(this)) {
+            if (snapshot.isPlugged() && !snapshot.isFull()) {
+                // The launcher may bring the main task forward after the pure
+                // screen was recreated or removed from the top of the stack.
+                MonitorService.start(this);
+                launchPureModeActivity();
+                return;
+            }
+            OptimizeManager.setPureModeActive(this, false);
+        }
         resumed = true;
         OptimizeManager.sync(this, snapshot);
         if (snapshot.isPlugged()) {
@@ -306,6 +319,7 @@ public class MainActivity extends Activity {
         tvPower = findViewById(R.id.tv_power);
         tvTemp = findViewById(R.id.tv_temp);
         tvEstimate = findViewById(R.id.tv_estimate);
+        btnPureMode = findViewById(R.id.btn_pure_mode);
         btnManageSave = findViewById(R.id.btn_manage_save);
         btnOpenHistory = findViewById(R.id.btn_open_history);
         tvChartTitle = findViewById(R.id.tv_chart_title);
@@ -322,6 +336,7 @@ public class MainActivity extends Activity {
         tvAdded = findViewById(R.id.tv_added);
 
         cardOptMaster = findViewById(R.id.card_opt_master);
+        cardPure = findViewById(R.id.card_pure);
         cardPermWrite = findViewById(R.id.card_perm_write);
         cardPermDnd = findViewById(R.id.card_perm_dnd);
         cardOptions = findViewById(R.id.card_options);
@@ -340,6 +355,7 @@ public class MainActivity extends Activity {
         switchQuiet = findViewById(R.id.switch_quiet);
         switchDnd = findViewById(R.id.switch_dnd);
         tvOptStatus = findViewById(R.id.tv_opt_status);
+        btnPureOptimize = findViewById(R.id.btn_pure_optimize);
         btnGrantWrite = findViewById(R.id.btn_grant_write);
         btnGrantDnd = findViewById(R.id.btn_grant_dnd);
         tvBrightness = findViewById(R.id.tv_brightness);
@@ -428,13 +444,16 @@ public class MainActivity extends Activity {
         Ui.setCard(cardChart, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardTip, this, palette.surfaceContainer, Color.TRANSPARENT, 24f);
 
-        Ui.styleButton(btnManageSave, palette.primary, Color.TRANSPARENT,
-                palette.onPrimary, 24f, Ui.withAlpha(palette.onPrimary, 0x33));
+        Ui.styleButton(btnPureMode, palette.primary, Color.TRANSPARENT,
+                palette.onPrimary, 26f, Ui.withAlpha(palette.onPrimary, 0x33));
+        Ui.styleButton(btnManageSave, Color.TRANSPARENT, palette.outline,
+                palette.primary, 24f, palette.ripple);
         Ui.styleButton(btnOpenHistory, Color.TRANSPARENT, palette.outline,
                 palette.primary, 24f, palette.ripple);
         Ui.styleButton(btnChartMore, Color.TRANSPARENT, Color.TRANSPARENT,
                 palette.primary, 20f, palette.ripple);
 
+        btnPureMode.setOnClickListener(view -> enterPureChargingMode());
         btnManageSave.setOnClickListener(view -> {
             if (!OptimizeManager.isMasterEnabled(this)) {
                 OptimizeManager.setMasterEnabled(this, true);
@@ -449,6 +468,7 @@ public class MainActivity extends Activity {
 
     private void setupOptimize() {
         Ui.setCard(cardOptMaster, this, palette.primaryContainer, Color.TRANSPARENT, 28f);
+        Ui.setCard(cardPure, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardPermWrite, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardPermDnd, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardOptions, this, palette.surface, palette.outlineVariant, 24f);
@@ -469,6 +489,7 @@ public class MainActivity extends Activity {
 
         styleTextButton(btnGrantWrite);
         styleTextButton(btnGrantDnd);
+        styleTextButton(btnPureOptimize);
         styleTextButton(btnRestore);
         styleTextButton(btnBatterySaver);
 
@@ -555,6 +576,7 @@ public class MainActivity extends Activity {
                 toast(R.string.settings_open_failed);
             }
         });
+        btnPureOptimize.setOnClickListener(view -> enterPureChargingMode());
     }
 
     private void setupSettings() {
@@ -640,8 +662,10 @@ public class MainActivity extends Activity {
         Ui.setCard(cardChart, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardTip, this, p.surfaceContainer, Color.TRANSPARENT, 24f);
 
-        Ui.styleButton(btnManageSave, p.primary, Color.TRANSPARENT,
-                p.onPrimary, 24f, Ui.withAlpha(p.onPrimary, 0x33));
+        Ui.styleButton(btnPureMode, p.primary, Color.TRANSPARENT,
+                p.onPrimary, 26f, Ui.withAlpha(p.onPrimary, 0x33));
+        Ui.styleButton(btnManageSave, Color.TRANSPARENT, p.outline,
+                p.primary, 24f, p.ripple);
         Ui.styleButton(btnOpenHistory, Color.TRANSPARENT, p.outline,
                 p.primary, 24f, p.ripple);
         Ui.styleButton(btnChartMore, Color.TRANSPARENT, Color.TRANSPARENT,
@@ -652,6 +676,7 @@ public class MainActivity extends Activity {
 
     private void applyOptimizeTheme(AppTheme.Palette p) {
         Ui.setCard(cardOptMaster, this, p.primaryContainer, Color.TRANSPARENT, 28f);
+        Ui.setCard(cardPure, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardPermWrite, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardPermDnd, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardOptions, this, p.surface, p.outlineVariant, 24f);
@@ -671,6 +696,7 @@ public class MainActivity extends Activity {
         Ui.tintSeekBar(seekBrightness, p);
         styleTextButton(btnGrantWrite);
         styleTextButton(btnGrantDnd);
+        styleTextButton(btnPureOptimize);
         styleTextButton(btnRestore);
         styleTextButton(btnBatterySaver);
         tvOptStatus.setTextColor(p.onPrimaryContainer);
@@ -1299,6 +1325,36 @@ public class MainActivity extends Activity {
     private void openHistory() {
         startActivity(new Intent(this, HistoryActivity.class));
         overridePendingTransition(R.anim.page_enter_right, R.anim.page_exit_left);
+    }
+
+    /**
+     * Pure mode needs charging and the ability to adjust system settings;
+     * everything else (including DND when permitted) is applied by its override.
+     */
+    private void enterPureChargingMode() {
+        BatterySnapshot snapshot = BatterySnapshot.read(this);
+        if (!snapshot.isPlugged()) {
+            toast(R.string.pure_need_charger);
+            return;
+        }
+        if (snapshot.isFull()) {
+            toast(R.string.pure_already_full);
+            return;
+        }
+        if (!OptimizeManager.canWriteSettings(this)) {
+            toast(R.string.opt_toast_need_write);
+            OptimizeManager.openWriteSettings(this);
+            return;
+        }
+        OptimizeManager.setPureModeActive(this, true);
+        OptimizeManager.sync(this, snapshot);
+        MonitorService.start(this);
+        launchPureModeActivity();
+    }
+
+    private void launchPureModeActivity() {
+        startActivity(new Intent(this, PureChargingActivity.class));
+        overridePendingTransition(R.anim.pure_enter, R.anim.pure_under_exit);
     }
 
     private void toast(int resId) {

@@ -135,6 +135,21 @@
     <string name="opt_sep">" · "</string>
     <string name="settings_open_failed">无法打开系统设置页面</string>
 
+    <!-- Pure charging mode -->
+    <string name="pure_entry">纯净充电模式</string>
+    <string name="pure_opt_title">纯净充电模式</string>
+    <string name="pure_opt_desc">黑屏极简界面，自动启用所有可用省电项；双击屏幕退出，充满自动停止。</string>
+    <string name="pure_opt_enter">进入</string>
+    <string name="pure_title">正在纯净充电</string>
+    <string name="pure_subtitle">已为您完成所有省电举措</string>
+    <string name="pure_hint">双击屏幕退出 · 充满自动停止</string>
+    <string name="pure_note_dnd">未授予勿扰权限，已跳过免打扰</string>
+    <string name="pure_note_write">未授予修改系统设置权限，部分省电项未生效</string>
+    <string name="pure_need_charger">请先连接充电器，再开启纯净充电模式</string>
+    <string name="pure_already_full">电量已充满，无需进入纯净充电模式</string>
+    <string name="pure_full_toast">已充满，纯净充电模式已停止</string>
+    <string name="pure_unplug_toast">充电器已断开，纯净充电模式已退出</string>
+
     <!-- Settings -->
     <string name="set_headline">设置</string>
     <string name="set_sub">提醒与关于</string>

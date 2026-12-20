@@ -78,6 +78,52 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/card_pure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_flash"
+                android:tint="?attr/gcPrimary" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/GCTextTitleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pure_opt_title" />
+
+                <TextView
+                    style="@style/GCTextBodySmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/pure_opt_desc" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_pure_optimize"
+                style="@style/GCTextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="@string/pure_opt_enter" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/card_perm_write"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
