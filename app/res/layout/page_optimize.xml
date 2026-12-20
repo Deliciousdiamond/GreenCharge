@@ -253,8 +253,8 @@
                     android:id="@+id/seek_brightness"
                     android:layout_width="match_parent"
                     android:layout_height="40dp"
-                    android:max="40"
-                    android:progress="15"
+                    android:max="45"
+                    android:progress="20"
                     android:splitTrack="false" />
             </LinearLayout>
 
@@ -327,6 +327,14 @@
                     android:padding="4dp">
 
                     <TextView
+                        android:id="@+id/seg_5"
+                        style="@style/GCSegment"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:text="@string/opt_timeout_5" />
+
+                    <TextView
                         android:id="@+id/seg_15"
                         style="@style/GCSegment"
                         android:layout_width="0dp"
@@ -354,6 +362,108 @@
 
             <View
                 android:id="@+id/opt_divider_2"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="6dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_sync"
+                    android:tint="?attr/gcPrimary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/GCTextTitleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/opt_sync_title" />
+
+                    <TextView
+                        style="@style/GCTextBodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/opt_sync_desc" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_sync"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/cd_switch_sync"
+                    android:showText="false" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/opt_divider_3"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="6dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_quiet"
+                    android:tint="?attr/gcPrimary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/GCTextTitleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/opt_quiet_title" />
+
+                    <TextView
+                        style="@style/GCTextBodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/opt_quiet_desc" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_quiet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/cd_switch_quiet"
+                    android:showText="false" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/opt_divider_4"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="6dp"

@@ -167,8 +167,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="8dp"
-                android:layout_marginBottom="4dp"
-                android:layout_marginEnd="4dp" />
+                android:layout_marginEnd="4dp"
+                android:layout_marginBottom="4dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -208,207 +208,6 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/card_theme"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                style="@style/GCTextTitleMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/set_theme_title" />
-
-            <TextView
-                style="@style/GCTextBodySmall"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/set_theme_desc" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <com.deliciousdiamond.greencharge.PaletteSwatchView
-                        android:id="@+id/swatch_gray"
-                        android:layout_width="64dp"
-                        android:layout_height="64dp" />
-
-                    <TextView
-                        style="@style/GCTextTitleSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/set_theme_gray" />
-
-                    <TextView
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/set_theme_gray_state" />
-
-                    <TextView
-                        android:id="@+id/swatch_gray_current"
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/set_theme_current"
-                        android:textColor="?attr/gcPrimary"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <com.deliciousdiamond.greencharge.PaletteSwatchView
-                        android:id="@+id/swatch_red"
-                        android:layout_width="64dp"
-                        android:layout_height="64dp" />
-
-                    <TextView
-                        style="@style/GCTextTitleSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/set_theme_red" />
-
-                    <TextView
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/set_theme_red_state" />
-
-                    <TextView
-                        android:id="@+id/swatch_red_current"
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/set_theme_current"
-                        android:textColor="?attr/gcPrimary"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <com.deliciousdiamond.greencharge.PaletteSwatchView
-                        android:id="@+id/swatch_green"
-                        android:layout_width="64dp"
-                        android:layout_height="64dp" />
-
-                    <TextView
-                        style="@style/GCTextTitleSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/set_theme_green" />
-
-                    <TextView
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/set_theme_green_state" />
-
-                    <TextView
-                        android:id="@+id/swatch_green_current"
-                        style="@style/GCTextLabelSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/set_theme_current"
-                        android:textColor="?attr/gcPrimary"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/card_guardian"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                style="@style/GCTextTitleMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/set_guardian_title" />
-
-            <TextView
-                style="@style/GCTextBodySmall"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/set_guardian_desc" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/card_privacy"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="18dp">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_lock"
-                android:tint="?attr/gcPrimary" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/GCTextTitleMedium"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_privacy_title" />
-
-                <TextView
-                    style="@style/GCTextBodySmall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/set_privacy_desc" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/card_about"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -431,18 +230,11 @@
                 android:text="@string/value_unavailable" />
 
             <TextView
-                style="@style/GCTextBodySmall"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/set_about_desc" />
-
-            <TextView
                 android:id="@+id/btn_github"
                 style="@style/GCTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
                 android:paddingStart="0dp"
                 android:paddingEnd="12dp"
                 android:text="@string/set_github" />

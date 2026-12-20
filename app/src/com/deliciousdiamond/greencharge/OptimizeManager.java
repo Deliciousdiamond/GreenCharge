@@ -23,10 +23,10 @@ public final class OptimizeManager {
     private static final String PREFS = "greencharge_optimize";
     private static final Object LOCK = new Object();
 
-    public static final int MIN_BRIGHTNESS = 10;
+    public static final int MIN_BRIGHTNESS = 5;
     public static final int MAX_BRIGHTNESS = 50;
     public static final int DEFAULT_BRIGHTNESS = 25;
-    public static final int[] TIMEOUT_OPTIONS = new int[]{15, 30, 60};
+    public static final int[] TIMEOUT_OPTIONS = new int[]{5, 15, 30, 60};
     public static final int DEFAULT_TIMEOUT = 30;
 
     private static final String KEY_MASTER = "master";
@@ -35,16 +35,23 @@ public final class OptimizeManager {
     private static final String KEY_TIMEOUT_ON = "timeout_on";
     private static final String KEY_TIMEOUT_SECONDS = "timeout_seconds";
     private static final String KEY_DND = "dnd";
+    private static final String KEY_SYNC = "sync";
+    private static final String KEY_QUIET = "quiet";
 
     private static final String KEY_ACTIVE_DIM = "active_dim";
     private static final String KEY_ACTIVE_TIMEOUT = "active_timeout";
     private static final String KEY_ACTIVE_DND = "active_dnd";
+    private static final String KEY_ACTIVE_SYNC = "active_sync";
+    private static final String KEY_ACTIVE_QUIET = "active_quiet";
     private static final String KEY_ORIG_BRIGHTNESS = "orig_brightness";
     private static final String KEY_ORIG_BRIGHTNESS_MODE = "orig_brightness_mode";
     private static final String KEY_ORIG_TIMEOUT = "orig_timeout";
     private static final String KEY_ORIG_DND = "orig_dnd_filter";
     private static final String KEY_APPLIED_BRIGHTNESS = "applied_brightness";
     private static final String KEY_APPLIED_TIMEOUT = "applied_timeout";
+    private static final String KEY_ORIG_SYNC = "orig_sync";
+    private static final String KEY_ORIG_HAPTIC = "orig_haptic";
+    private static final String KEY_ORIG_SOUND = "orig_sound";
 
     private OptimizeManager() {
     }
@@ -102,7 +109,7 @@ public final class OptimizeManager {
     }
 
     public static void setTimeoutSeconds(Context context, int seconds) {
-        if (seconds == 15 || seconds == 30 || seconds == 60) {
+        if (seconds == 5 || seconds == 15 || seconds == 30 || seconds == 60) {
             prefs(context).edit().putInt(KEY_TIMEOUT_SECONDS, seconds).apply();
         }
     }
@@ -113,6 +120,22 @@ public final class OptimizeManager {
 
     public static void setDndEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_DND, enabled).apply();
+    }
+
+    public static boolean isSyncEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SYNC, true);
+    }
+
+    public static void setSyncEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SYNC, enabled).apply();
+    }
+
+    public static boolean isQuietEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_QUIET, true);
+    }
+
+    public static void setQuietEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_QUIET, enabled).apply();
     }
 
     // ---------------------------------------------------------------------
@@ -177,6 +200,8 @@ public final class OptimizeManager {
             boolean canWrite = canWriteSettings(context);
             boolean dimWanted = desired && p.getBoolean(KEY_DIM, true) && canWrite;
             boolean timeoutWanted = desired && p.getBoolean(KEY_TIMEOUT_ON, true) && canWrite;
+            boolean syncWanted = desired && p.getBoolean(KEY_SYNC, true);
+            boolean quietWanted = desired && p.getBoolean(KEY_QUIET, true) && canWrite;
             boolean dndWanted = desired && p.getBoolean(KEY_DND, false) && hasDndAccess(context);
 
             if (dimWanted) {
@@ -188,6 +213,16 @@ public final class OptimizeManager {
                 applyTimeout(context, p, getTimeoutSeconds(context));
             } else {
                 restoreTimeout(context, p);
+            }
+            if (syncWanted) {
+                applySync(p);
+            } else {
+                restoreSync(p);
+            }
+            if (quietWanted) {
+                applyQuiet(context, p);
+            } else {
+                restoreQuiet(context, p);
             }
             if (dndWanted) {
                 applyDnd(context, p);
@@ -203,6 +238,8 @@ public final class OptimizeManager {
             SharedPreferences p = prefs(context);
             restoreDim(context, p);
             restoreTimeout(context, p);
+            restoreSync(p);
+            restoreQuiet(context, p);
             restoreDnd(context, p);
         }
     }
@@ -211,6 +248,8 @@ public final class OptimizeManager {
         SharedPreferences p = prefs(context);
         return p.getBoolean(KEY_ACTIVE_DIM, false)
                 || p.getBoolean(KEY_ACTIVE_TIMEOUT, false)
+                || p.getBoolean(KEY_ACTIVE_SYNC, false)
+                || p.getBoolean(KEY_ACTIVE_QUIET, false)
                 || p.getBoolean(KEY_ACTIVE_DND, false);
     }
 
@@ -225,6 +264,12 @@ public final class OptimizeManager {
         if (p.getBoolean(KEY_ACTIVE_TIMEOUT, false)) {
             parts.add(context.getString(R.string.opt_active_timeout,
                     p.getInt(KEY_APPLIED_TIMEOUT, getTimeoutSeconds(context))));
+        }
+        if (p.getBoolean(KEY_ACTIVE_SYNC, false)) {
+            parts.add(context.getString(R.string.opt_active_sync));
+        }
+        if (p.getBoolean(KEY_ACTIVE_QUIET, false)) {
+            parts.add(context.getString(R.string.opt_active_quiet));
         }
         if (p.getBoolean(KEY_ACTIVE_DND, false)) {
             parts.add(context.getString(R.string.opt_active_dnd));
@@ -339,6 +384,94 @@ public final class OptimizeManager {
             Log.d(TAG, "Screen timeout restored");
         } catch (SecurityException e) {
             Log.w(TAG, "Cannot restore screen timeout without WRITE_SETTINGS", e);
+        }
+    }
+
+    private static void applySync(SharedPreferences p) {
+        if (p.getBoolean(KEY_ACTIVE_SYNC, false)) {
+            return;
+        }
+        try {
+            boolean original = ContentResolver.getMasterSyncAutomatically();
+            p.edit()
+                    .putBoolean(KEY_ORIG_SYNC, original)
+                    .putBoolean(KEY_ACTIVE_SYNC, true)
+                    .commit();
+            ContentResolver.setMasterSyncAutomatically(false);
+            Log.d(TAG, "Automatic account sync paused while charging");
+        } catch (SecurityException e) {
+            p.edit()
+                    .putBoolean(KEY_ACTIVE_SYNC, false)
+                    .remove(KEY_ORIG_SYNC)
+                    .apply();
+            Log.w(TAG, "Cannot pause automatic sync", e);
+        }
+    }
+
+    private static void restoreSync(SharedPreferences p) {
+        if (!p.getBoolean(KEY_ACTIVE_SYNC, false)) {
+            return;
+        }
+        try {
+            boolean original = p.getBoolean(KEY_ORIG_SYNC, true);
+            ContentResolver.setMasterSyncAutomatically(original);
+            Log.d(TAG, "Automatic account sync restored");
+        } catch (SecurityException e) {
+            Log.w(TAG, "Cannot restore automatic sync", e);
+        } finally {
+            p.edit()
+                    .putBoolean(KEY_ACTIVE_SYNC, false)
+                    .remove(KEY_ORIG_SYNC)
+                    .apply();
+        }
+    }
+
+    private static void applyQuiet(Context context, SharedPreferences p) {
+        if (p.getBoolean(KEY_ACTIVE_QUIET, false)) {
+            return;
+        }
+        ContentResolver resolver = context.getContentResolver();
+        try {
+            int haptic = Settings.System.getInt(resolver,
+                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1);
+            int sound = Settings.System.getInt(resolver,
+                    Settings.System.SOUND_EFFECTS_ENABLED, 1);
+            p.edit()
+                    .putInt(KEY_ORIG_HAPTIC, haptic)
+                    .putInt(KEY_ORIG_SOUND, sound)
+                    .putBoolean(KEY_ACTIVE_QUIET, true)
+                    .commit();
+            Settings.System.putInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 0);
+            Settings.System.putInt(resolver, Settings.System.SOUND_EFFECTS_ENABLED, 0);
+            Log.d(TAG, "Haptic feedback and system sound effects disabled while charging");
+        } catch (SecurityException e) {
+            p.edit()
+                    .putBoolean(KEY_ACTIVE_QUIET, false)
+                    .remove(KEY_ORIG_HAPTIC)
+                    .remove(KEY_ORIG_SOUND)
+                    .apply();
+            Log.w(TAG, "Cannot disable haptic/system sound effects without WRITE_SETTINGS", e);
+        }
+    }
+
+    private static void restoreQuiet(Context context, SharedPreferences p) {
+        if (!p.getBoolean(KEY_ACTIVE_QUIET, false)) {
+            return;
+        }
+        ContentResolver resolver = context.getContentResolver();
+        try {
+            int haptic = p.getInt(KEY_ORIG_HAPTIC, 1);
+            int sound = p.getInt(KEY_ORIG_SOUND, 1);
+            Settings.System.putInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, haptic);
+            Settings.System.putInt(resolver, Settings.System.SOUND_EFFECTS_ENABLED, sound);
+            p.edit()
+                    .putBoolean(KEY_ACTIVE_QUIET, false)
+                    .remove(KEY_ORIG_HAPTIC)
+                    .remove(KEY_ORIG_SOUND)
+                    .apply();
+            Log.d(TAG, "Haptic feedback and system sound effects restored");
+        } catch (SecurityException e) {
+            Log.w(TAG, "Cannot restore haptic/system sound effects without WRITE_SETTINGS", e);
         }
     }
 

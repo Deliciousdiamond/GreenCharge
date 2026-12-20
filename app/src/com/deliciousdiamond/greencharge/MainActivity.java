@@ -48,9 +48,6 @@ public class MainActivity extends Activity {
     private int currentTab = TAB_HOME;
     private AppTheme.Mode currentMode;
     private AppTheme.Palette palette;
-    private AppTheme.Palette idlePalette;
-    private AppTheme.Palette lowPalette;
-    private AppTheme.Palette chargingPalette;
     private BatterySnapshot currentSnapshot;
     private SessionStore.Session activeForUi;
     private int lastChartPercent = -1;
@@ -127,9 +124,13 @@ public class MainActivity extends Activity {
     private View segTimeout;
     private View optDivider1;
     private View optDivider2;
+    private View optDivider3;
+    private View optDivider4;
     private Switch switchMaster;
     private Switch switchDim;
     private Switch switchTimeout;
+    private Switch switchSync;
+    private Switch switchQuiet;
     private Switch switchDnd;
     private TextView tvOptStatus;
     private TextView btnGrantWrite;
@@ -137,6 +138,7 @@ public class MainActivity extends Activity {
     private TextView tvBrightness;
     private TextView btnRestore;
     private TextView btnBatterySaver;
+    private TextView seg5;
     private TextView seg15;
     private TextView seg30;
     private TextView seg60;
@@ -145,9 +147,6 @@ public class MainActivity extends Activity {
     // Settings
     private View cardNotif;
     private View cardReminders;
-    private View cardTheme;
-    private View cardGuardian;
-    private View cardPrivacy;
     private View cardAbout;
     private View boxTargetSeg;
     private View segTarget;
@@ -160,12 +159,6 @@ public class MainActivity extends Activity {
     private TextView segTarget100;
     private TextView tvVersion;
     private TextView btnGithub;
-    private TextView swatchGrayCurrent;
-    private TextView swatchRedCurrent;
-    private TextView swatchGreenCurrent;
-    private PaletteSwatchView swatchGray;
-    private PaletteSwatchView swatchRed;
-    private PaletteSwatchView swatchGreen;
 
     private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
         @Override
@@ -196,9 +189,6 @@ public class MainActivity extends Activity {
         currentMode = AppTheme.modeFor(currentSnapshot);
         setTheme(AppTheme.themeRes(currentMode));
         palette = AppTheme.palette(this, currentMode);
-        idlePalette = AppTheme.palette(this, AppTheme.Mode.IDLE);
-        lowPalette = AppTheme.palette(this, AppTheme.Mode.LOW);
-        chargingPalette = AppTheme.palette(this, AppTheme.Mode.CHARGING);
         NotificationHelper.ensureChannels(this);
         setContentView(R.layout.activity_main);
 
@@ -341,9 +331,13 @@ public class MainActivity extends Activity {
         segTimeout = findViewById(R.id.seg_timeout);
         optDivider1 = findViewById(R.id.opt_divider_1);
         optDivider2 = findViewById(R.id.opt_divider_2);
+        optDivider3 = findViewById(R.id.opt_divider_3);
+        optDivider4 = findViewById(R.id.opt_divider_4);
         switchMaster = findViewById(R.id.switch_master);
         switchDim = findViewById(R.id.switch_dim);
         switchTimeout = findViewById(R.id.switch_timeout);
+        switchSync = findViewById(R.id.switch_sync);
+        switchQuiet = findViewById(R.id.switch_quiet);
         switchDnd = findViewById(R.id.switch_dnd);
         tvOptStatus = findViewById(R.id.tv_opt_status);
         btnGrantWrite = findViewById(R.id.btn_grant_write);
@@ -351,6 +345,7 @@ public class MainActivity extends Activity {
         tvBrightness = findViewById(R.id.tv_brightness);
         btnRestore = findViewById(R.id.btn_restore);
         btnBatterySaver = findViewById(R.id.btn_battery_saver);
+        seg5 = findViewById(R.id.seg_5);
         seg15 = findViewById(R.id.seg_15);
         seg30 = findViewById(R.id.seg_30);
         seg60 = findViewById(R.id.seg_60);
@@ -358,9 +353,6 @@ public class MainActivity extends Activity {
 
         cardNotif = findViewById(R.id.card_notif);
         cardReminders = findViewById(R.id.card_reminders);
-        cardTheme = findViewById(R.id.card_theme);
-        cardGuardian = findViewById(R.id.card_guardian);
-        cardPrivacy = findViewById(R.id.card_privacy);
         cardAbout = findViewById(R.id.card_about);
         boxTargetSeg = findViewById(R.id.box_target_seg);
         segTarget = findViewById(R.id.seg_target);
@@ -373,12 +365,6 @@ public class MainActivity extends Activity {
         segTarget100 = findViewById(R.id.seg_target_100);
         tvVersion = findViewById(R.id.tv_version);
         btnGithub = findViewById(R.id.btn_github);
-        swatchGrayCurrent = findViewById(R.id.swatch_gray_current);
-        swatchRedCurrent = findViewById(R.id.swatch_red_current);
-        swatchGreenCurrent = findViewById(R.id.swatch_green_current);
-        swatchGray = findViewById(R.id.swatch_gray);
-        swatchRed = findViewById(R.id.swatch_red);
-        swatchGreen = findViewById(R.id.swatch_green);
     }
 
     /**
@@ -470,10 +456,14 @@ public class MainActivity extends Activity {
         Ui.setCard(segTimeout, this, palette.surfaceContainerHigh, Color.TRANSPARENT, 22f);
         optDivider1.setBackgroundColor(palette.outlineVariant);
         optDivider2.setBackgroundColor(palette.outlineVariant);
+        optDivider3.setBackgroundColor(palette.outlineVariant);
+        optDivider4.setBackgroundColor(palette.outlineVariant);
 
         Ui.tintSwitch(switchMaster, palette);
         Ui.tintSwitch(switchDim, palette);
         Ui.tintSwitch(switchTimeout, palette);
+        Ui.tintSwitch(switchSync, palette);
+        Ui.tintSwitch(switchQuiet, palette);
         Ui.tintSwitch(switchDnd, palette);
         Ui.tintSeekBar(seekBrightness, palette);
 
@@ -495,6 +485,16 @@ public class MainActivity extends Activity {
         switchTimeout.setOnCheckedChangeListener((button, checked) -> {
             if (!bindingUi) {
                 onTimeoutChanged(checked);
+            }
+        });
+        switchSync.setOnCheckedChangeListener((button, checked) -> {
+            if (!bindingUi) {
+                onSyncChanged(checked);
+            }
+        });
+        switchQuiet.setOnCheckedChangeListener((button, checked) -> {
+            if (!bindingUi) {
+                onQuietChanged(checked);
             }
         });
         switchDnd.setOnCheckedChangeListener((button, checked) -> {
@@ -526,6 +526,7 @@ public class MainActivity extends Activity {
                 refreshOptimizeUi();
             }
         });
+        seg5.setOnClickListener(view -> selectTimeout(5));
         seg15.setOnClickListener(view -> selectTimeout(15));
         seg30.setOnClickListener(view -> selectTimeout(30));
         seg60.setOnClickListener(view -> selectTimeout(60));
@@ -559,9 +560,6 @@ public class MainActivity extends Activity {
     private void setupSettings() {
         Ui.setCard(cardNotif, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardReminders, this, palette.surface, palette.outlineVariant, 24f);
-        Ui.setCard(cardTheme, this, palette.surface, palette.outlineVariant, 24f);
-        Ui.setCard(cardGuardian, this, palette.surface, palette.outlineVariant, 24f);
-        Ui.setCard(cardPrivacy, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(cardAbout, this, palette.surface, palette.outlineVariant, 24f);
         Ui.setCard(segTarget, this, palette.surfaceContainerHigh, Color.TRANSPARENT, 22f);
         reminderDivider.setBackgroundColor(palette.outlineVariant);
@@ -661,10 +659,14 @@ public class MainActivity extends Activity {
         Ui.setCard(segTimeout, this, p.surfaceContainerHigh, Color.TRANSPARENT, 22f);
         optDivider1.setBackgroundColor(p.outlineVariant);
         optDivider2.setBackgroundColor(p.outlineVariant);
+        optDivider3.setBackgroundColor(p.outlineVariant);
+        optDivider4.setBackgroundColor(p.outlineVariant);
 
         Ui.tintSwitch(switchMaster, p);
         Ui.tintSwitch(switchDim, p);
         Ui.tintSwitch(switchTimeout, p);
+        Ui.tintSwitch(switchSync, p);
+        Ui.tintSwitch(switchQuiet, p);
         Ui.tintSwitch(switchDnd, p);
         Ui.tintSeekBar(seekBrightness, p);
         styleTextButton(btnGrantWrite);
@@ -672,16 +674,13 @@ public class MainActivity extends Activity {
         styleTextButton(btnRestore);
         styleTextButton(btnBatterySaver);
         tvOptStatus.setTextColor(p.onPrimaryContainer);
-        styleSegments(new TextView[]{seg15, seg30, seg60},
-                new int[]{15, 30, 60}, OptimizeManager.getTimeoutSeconds(this));
+        styleSegments(new TextView[]{seg5, seg15, seg30, seg60},
+                new int[]{5, 15, 30, 60}, OptimizeManager.getTimeoutSeconds(this));
     }
 
     private void applySettingsTheme(AppTheme.Palette p) {
         Ui.setCard(cardNotif, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardReminders, this, p.surface, p.outlineVariant, 24f);
-        Ui.setCard(cardTheme, this, p.surface, p.outlineVariant, 24f);
-        Ui.setCard(cardGuardian, this, p.surface, p.outlineVariant, 24f);
-        Ui.setCard(cardPrivacy, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(cardAbout, this, p.surface, p.outlineVariant, 24f);
         Ui.setCard(segTarget, this, p.surfaceContainerHigh, Color.TRANSPARENT, 22f);
         reminderDivider.setBackgroundColor(p.outlineVariant);
@@ -691,18 +690,6 @@ public class MainActivity extends Activity {
         styleTextButton(btnGithub);
         styleSegments(new TextView[]{segTarget80, segTarget90, segTarget100},
                 new int[]{80, 90, 100}, ReminderPrefs.getTargetPercent(this));
-        swatchGray.setPalette(idlePalette, currentMode == AppTheme.Mode.IDLE,
-                p.primary, p.outlineVariant);
-        swatchRed.setPalette(lowPalette, currentMode == AppTheme.Mode.LOW,
-                p.primary, p.outlineVariant);
-        swatchGreen.setPalette(chargingPalette, currentMode == AppTheme.Mode.CHARGING,
-                p.primary, p.outlineVariant);
-    }
-
-    private void updateModeIndicators() {
-        Ui.setVisible(swatchGrayCurrent, currentMode == AppTheme.Mode.IDLE);
-        Ui.setVisible(swatchRedCurrent, currentMode == AppTheme.Mode.LOW);
-        Ui.setVisible(swatchGreenCurrent, currentMode == AppTheme.Mode.CHARGING);
     }
 
     /** Animates palette roles over half a second instead of recreating the Activity. */
@@ -773,7 +760,6 @@ public class MainActivity extends Activity {
         AppTheme.Mode mode = AppTheme.modeFor(snapshot);
         if (mode != currentMode) {
             currentMode = mode;
-            updateModeIndicators();
             animateThemeTo(mode);
         }
         if (refreshChart) {
@@ -960,6 +946,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void onSyncChanged(boolean enabled) {
+        OptimizeManager.setSyncEnabled(this, enabled);
+        OptimizeManager.sync(this, latestSnapshot());
+        refreshOptimizeUi();
+    }
+
+    private void onQuietChanged(boolean enabled) {
+        OptimizeManager.setQuietEnabled(this, enabled);
+        OptimizeManager.sync(this, latestSnapshot());
+        refreshOptimizeUi();
+        if (enabled && OptimizeManager.isMasterEnabled(this)
+                && !OptimizeManager.canWriteSettings(this)) {
+            toast(R.string.opt_toast_need_write);
+        }
+    }
+
     private void selectTimeout(int seconds) {
         OptimizeManager.setTimeoutSeconds(this, seconds);
         OptimizeManager.sync(this, latestSnapshot());
@@ -967,7 +969,9 @@ public class MainActivity extends Activity {
     }
 
     private void toastPermissionHintIfNeeded() {
-        boolean needsWrite = (OptimizeManager.isDimEnabled(this) || OptimizeManager.isTimeoutEnabled(this))
+        boolean needsWrite = (OptimizeManager.isDimEnabled(this)
+                || OptimizeManager.isTimeoutEnabled(this)
+                || OptimizeManager.isQuietEnabled(this))
                 && !OptimizeManager.canWriteSettings(this);
         if (needsWrite) {
             toast(R.string.opt_toast_need_write);
@@ -982,6 +986,8 @@ public class MainActivity extends Activity {
         boolean master = OptimizeManager.isMasterEnabled(this);
         boolean dim = OptimizeManager.isDimEnabled(this);
         boolean timeout = OptimizeManager.isTimeoutEnabled(this);
+        boolean sync = OptimizeManager.isSyncEnabled(this);
+        boolean quiet = OptimizeManager.isQuietEnabled(this);
         boolean dnd = OptimizeManager.isDndEnabled(this);
         int brightness = OptimizeManager.getBrightness(this);
         int seconds = OptimizeManager.getTimeoutSeconds(this);
@@ -990,6 +996,8 @@ public class MainActivity extends Activity {
         switchMaster.setChecked(master);
         switchDim.setChecked(dim);
         switchTimeout.setChecked(timeout);
+        switchSync.setChecked(sync);
+        switchQuiet.setChecked(quiet);
         switchDnd.setChecked(dnd);
         seekBrightness.setProgress(brightness - OptimizeManager.MIN_BRIGHTNESS);
         bindingUi = false;
@@ -997,12 +1005,12 @@ public class MainActivity extends Activity {
 
         Ui.setVisible(boxBrightness, dim);
         Ui.setVisible(boxTimeout, timeout);
-        styleSegments(new TextView[]{seg15, seg30, seg60},
-                new int[]{15, 30, 60}, seconds);
+        styleSegments(new TextView[]{seg5, seg15, seg30, seg60},
+                new int[]{5, 15, 30, 60}, seconds);
 
         boolean canWrite = OptimizeManager.canWriteSettings(this);
         boolean canDnd = OptimizeManager.hasDndAccess(this);
-        Ui.setVisible(cardPermWrite, master && (dim || timeout) && !canWrite);
+        Ui.setVisible(cardPermWrite, master && (dim || timeout || quiet) && !canWrite);
         Ui.setVisible(cardPermDnd, master && dnd && !canDnd);
 
         String summary = OptimizeManager.getActiveSummary(this);
@@ -1012,9 +1020,9 @@ public class MainActivity extends Activity {
             status = getString(R.string.opt_status_off);
         } else if (active) {
             status = getString(R.string.opt_status_active, summary);
-        } else if (((dim || timeout) && !canWrite) || (dnd && !canDnd)) {
+        } else if (((dim || timeout || quiet) && !canWrite) || (dnd && !canDnd)) {
             status = getString(R.string.opt_status_need_permission);
-        } else if (!dim && !timeout && !dnd) {
+        } else if (!dim && !timeout && !sync && !quiet && !dnd) {
             status = getString(R.string.opt_status_none_selected);
         } else if (!latestSnapshot().isPlugged()) {
             status = getString(R.string.opt_status_waiting);
@@ -1060,14 +1068,6 @@ public class MainActivity extends Activity {
         styleSegments(new TextView[]{segTarget80, segTarget90, segTarget100},
                 new int[]{80, 90, 100}, ReminderPrefs.getTargetPercent(this));
         Ui.setVisible(cardNotif, !NotificationHelper.notificationsEnabled(this));
-
-        swatchGray.setPalette(idlePalette, currentMode == AppTheme.Mode.IDLE,
-                palette.primary, palette.outlineVariant);
-        swatchRed.setPalette(lowPalette, currentMode == AppTheme.Mode.LOW,
-                palette.primary, palette.outlineVariant);
-        swatchGreen.setPalette(chargingPalette, currentMode == AppTheme.Mode.CHARGING,
-                palette.primary, palette.outlineVariant);
-        updateModeIndicators();
     }
 
     private String loadVersionName() {
