@@ -9,7 +9,7 @@
 #   KEY_ALIAS       key alias (default: release)
 #   KEYSTORE_PASS   keystore password (can also live in local .env)
 #   KEY_PASS        key password (defaults to KEYSTORE_PASS)
-#   OUT             output APK (default: build/GreenCharge-1.1.0.apk)
+#   OUT             output APK (default: build/GreenCharge-1.2.0.apk)
 #   COPY_TO         copy the signed APK to this path afterwards
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -24,7 +24,7 @@ fi
 ANDROID_JAR="${ANDROID_JAR:-${ANDROID_HOME:-$HOME/Android/Sdk}/platforms/android-29/android.jar}"
 KEYSTORE="${KEYSTORE:-keystore/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-release}"
-OUT="${OUT:-build/GreenCharge-1.1.0.apk}"
+OUT="${OUT:-build/GreenCharge-1.2.0.apk}"
 KEY_PASS="${KEY_PASS:-${KEYSTORE_PASS:-}}"
 LAMBDA_STUBS="${LAMBDA_STUBS:-$(dirname "$(command -v d8 2>/dev/null || echo ./d8)")/core-lambda-stubs.jar}"
 

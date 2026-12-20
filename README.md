@@ -9,6 +9,7 @@
 - **仪表盘**：大号环形仪表实时显示电量、充电功率、电池温度、充电类型与充满时间估算；下方「电池详情」还列出电池电压、充电电流、电池健康、电池技术、本次充电时长与本次充入电量。
 - **三套自适应配色**：界面随电池状态自动切换，配色完全由 Material 3 颜色角色驱动。切换时所有颜色在约 0.5 秒内平滑渐变，不重建界面，插上充电器时不会黑屏闪烁。
 - **高斯模糊背景**：顶部与底部有由 RenderScript 高斯模糊生成的环境光晕，顶栏与底部导航透出柔和的主题色；不支持 RenderScript 的设备自动回退到柔和径向渐变。
+- **丝滑的页面切换**：底部导航切换采用「旧页淡出 → 新页按方向滑入并淡入」的 340ms 过渡，顶部标题和导航胶囊联动；进入/退出充电记录页也有滑动淡入淡出。切换过程中保留各页滚动位置，不会重建界面。
 
   | 状态 | 配色 |
   |---|---|
@@ -29,6 +30,7 @@
 - 圆角卡片（24–28dp）、色调容器、描边卡片与胶囊按钮；
 - 环形电量仪表、平滑的面积折线图、三套配色的小型预览色板、六项电池详情数据；
 - 半透明底部导航与高斯模糊环境光晕；
+- 淡出—滑入式页面切换动画与联动标题、导航胶囊；
 - 带胶囊选中指示器的底部导航、MD3 风格分段按钮、开关和滑块；
 - 顶部应用栏、历史记录页与原生通知。
 
@@ -36,7 +38,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases/tag/v1.1.0) 下载 [GreenCharge-1.1.0.apk](https://github.com/Deliciousdiamond/GreenCharge/releases/download/v1.1.0/GreenCharge-1.1.0.apk) 后安装即可。要求 Android 8.0（API 26）或更高版本。对应的 SHA-256 校验文件也随 Release 提供。
+从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases/tag/v1.2.0) 下载 [GreenCharge-1.2.0.apk](https://github.com/Deliciousdiamond/GreenCharge/releases/download/v1.2.0/GreenCharge-1.2.0.apk) 后安装即可。要求 Android 8.0（API 26）或更高版本。对应的 SHA-256 校验文件也随 Release 提供。
 
 - 首次开启「充电节电模式」时，应用会把您带到系统的「修改系统设置」页面。只有允许后，调暗屏幕和缩短锁屏才会生效。
 - 开启免打扰时，需要额外允许「勿扰权限」。
@@ -79,7 +81,7 @@ export LAMBDA_STUBS="$HOME/Android/Sdk/build-tools/34.0.0/core-lambda-stubs.jar"
 ./build.sh
 ```
 
-产物位于 `build/GreenCharge-1.1.0.apk`。构建脚本会读取本地 `.env`；`keystore/`、`.env` 和 `build/` 都已在 `.gitignore` 中排除。
+产物位于 `build/GreenCharge-1.2.0.apk`。构建脚本会读取本地 `.env`；`keystore/`、`.env` 和 `build/` 都已在 `.gitignore` 中排除。
 
 ## 项目结构
 
@@ -88,6 +90,7 @@ app/
   AndroidManifest.xml
   res/
     layout/      三个页面、顶部栏、底部导航、历史记录与列表项
+    anim/        充电记录页进入/退出的滑动淡入淡出
     values/      Material 3 角色 → 灰白/红白/绿白三套主题、字符串、样式
     drawable/    自绘矢量图标与自适应启动图标
   src/com/deliciousdiamond/greencharge/

@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -59,6 +60,7 @@ public class MainActivity extends Activity {
     private String appVersion = "";
     private ValueAnimator themeAnimator;
     private int themeToken = 0;
+    private int pageTransitionToken = 0;
     private final List<ThemedText> themedTexts = new ArrayList<>();
     private final List<ThemedIcon> themedIcons = new ArrayList<>();
 
@@ -261,6 +263,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(ticker);
+        pageTransitionToken++;
+        pageHome.animate().cancel();
+        pageSave.animate().cancel();
+        pageSettings.animate().cancel();
+        tvPageTitle.animate().cancel();
         themeToken++;
         if (themeAnimator != null) {
             themeAnimator.cancel();
@@ -1089,20 +1096,143 @@ public class MainActivity extends Activity {
         if (tab != TAB_HOME && tab != TAB_SAVE && tab != TAB_SETTINGS) {
             tab = TAB_HOME;
         }
+        final boolean animate = resumed && tab != currentTab;
+        final int previousTab = currentTab;
         currentTab = tab;
-        pageHome.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
-        pageSave.setVisibility(tab == TAB_SAVE ? View.VISIBLE : View.GONE);
-        pageSettings.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
-        updatePageTitle();
-        styleNavItems();
         if (tab == TAB_SAVE) {
             refreshOptimizeUi();
         } else if (tab == TAB_SETTINGS) {
             refreshSettingsUi();
         }
+
+        if (!animate) {
+            finishPageTransition();
+            setOnlyPageVisible(tab);
+            updatePageTitle(false);
+            styleNavItems();
+            animateNavSelection(tab, false);
+            return;
+        }
+
+        startPageTransition(previousTab, tab);
+        updatePageTitle(true);
+        styleNavItems();
+        animateNavSelection(tab, true);
     }
 
-    private void updatePageTitle() {
+    private View pageViewFor(int tab) {
+        if (tab == TAB_SAVE) {
+            return pageSave;
+        }
+        if (tab == TAB_SETTINGS) {
+            return pageSettings;
+        }
+        return pageHome;
+    }
+
+    private void setOnlyPageVisible(int tab) {
+        pageHome.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
+        pageSave.setVisibility(tab == TAB_SAVE ? View.VISIBLE : View.GONE);
+        pageSettings.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
+    }
+
+    private void resetPageTransforms() {
+        View[] pages = new View[]{pageHome, pageSave, pageSettings};
+        for (View page : pages) {
+            page.setAlpha(1f);
+            page.setTranslationX(0f);
+            page.setTranslationY(0f);
+            page.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+    }
+
+    private void cancelPageAnimations() {
+        pageTransitionToken++;
+        pageHome.animate().cancel();
+        pageSave.animate().cancel();
+        pageSettings.animate().cancel();
+        resetPageTransforms();
+    }
+
+    private void cancelNavIndicatorAnimations() {
+        View[] indicators = new View[]{navHomeIndicator, navSaveIndicator, navSettingsIndicator};
+        for (View indicator : indicators) {
+            indicator.animate().cancel();
+            indicator.setScaleX(1f);
+            indicator.setScaleY(1f);
+            indicator.setAlpha(1f);
+        }
+    }
+
+    /** Snaps all page animation state to the currently selected tab. */
+    private void finishPageTransition() {
+        cancelPageAnimations();
+        tvPageTitle.animate().cancel();
+        tvPageTitle.setAlpha(1f);
+        tvPageTitle.setTranslationY(0f);
+        cancelNavIndicatorAnimations();
+    }
+
+    /**
+     * Fade-through transition: the old page fades/slides away, then the new
+     * page fades and slides in from the navigation direction. No recreation,
+     * so scroll positions and the live charging data stay intact.
+     */
+    private void startPageTransition(int fromTab, int toTab) {
+        cancelPageAnimations();
+        final int token = pageTransitionToken;
+        final View out = pageViewFor(fromTab);
+        final View in = pageViewFor(toTab);
+        final float distance = Ui.dp(this, 26f);
+        final int direction = toTab > fromTab ? 1 : -1;
+
+        for (int tab = 0; tab < 3; tab++) {
+            View page = pageViewFor(tab);
+            if (page != out && page != in) {
+                page.setVisibility(View.GONE);
+            }
+        }
+        out.setVisibility(View.VISIBLE);
+        out.setAlpha(1f);
+        out.setTranslationX(0f);
+        in.setVisibility(View.VISIBLE);
+        in.setAlpha(0f);
+        in.setTranslationX(direction * distance);
+
+        out.animate()
+                .alpha(0f)
+                .translationX(-direction * distance * 0.55f)
+                .setDuration(90L)
+                .setInterpolator(new AccelerateInterpolator(1.5f))
+                .withLayer()
+                .withEndAction(() -> {
+                    if (token != pageTransitionToken) {
+                        return;
+                    }
+                    out.setVisibility(View.GONE);
+                    out.setAlpha(1f);
+                    out.setTranslationX(0f);
+                    out.setLayerType(View.LAYER_TYPE_NONE, null);
+                    in.animate()
+                            .alpha(1f)
+                            .translationX(0f)
+                            .setDuration(250L)
+                            .setInterpolator(new DecelerateInterpolator(1.8f))
+                            .withLayer()
+                            .withEndAction(() -> {
+                                if (token != pageTransitionToken) {
+                                    return;
+                                }
+                                in.setAlpha(1f);
+                                in.setTranslationX(0f);
+                                in.setLayerType(View.LAYER_TYPE_NONE, null);
+                            })
+                            .start();
+                })
+                .start();
+    }
+
+    private void updatePageTitle(boolean animate) {
         int titleRes;
         if (currentTab == TAB_SAVE) {
             titleRes = R.string.tab_save;
@@ -1112,6 +1242,39 @@ public class MainActivity extends Activity {
             titleRes = R.string.tab_dashboard;
         }
         tvPageTitle.setText(titleRes);
+        tvPageTitle.animate().cancel();
+        if (!animate) {
+            tvPageTitle.setAlpha(1f);
+            tvPageTitle.setTranslationY(0f);
+            return;
+        }
+        tvPageTitle.setAlpha(0f);
+        tvPageTitle.setTranslationY(Ui.dp(this, 8f));
+        tvPageTitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(240L)
+                .setInterpolator(new DecelerateInterpolator(1.6f))
+                .start();
+    }
+
+    private void animateNavSelection(int tab, boolean animate) {
+        cancelNavIndicatorAnimations();
+        if (!animate) {
+            return;
+        }
+        View selected = tab == TAB_SAVE ? navSaveIndicator
+                : (tab == TAB_SETTINGS ? navSettingsIndicator : navHomeIndicator);
+        selected.setScaleX(0.82f);
+        selected.setScaleY(0.82f);
+        selected.setAlpha(0.4f);
+        selected.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(260L)
+                .setInterpolator(new DecelerateInterpolator(1.8f))
+                .start();
     }
 
     private void styleNavItems() {
@@ -1135,6 +1298,7 @@ public class MainActivity extends Activity {
 
     private void openHistory() {
         startActivity(new Intent(this, HistoryActivity.class));
+        overridePendingTransition(R.anim.page_enter_right, R.anim.page_exit_left);
     }
 
     private void toast(int resId) {

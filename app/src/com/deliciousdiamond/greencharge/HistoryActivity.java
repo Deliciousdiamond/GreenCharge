@@ -305,6 +305,18 @@ public class HistoryActivity extends Activity {
                 .show();
     }
 
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        finish();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.page_enter_left, R.anim.page_exit_right);
+    }
+
     private static final class CardRefs {
         View card;
         TextView date;
