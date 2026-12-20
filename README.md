@@ -2,7 +2,7 @@
 
 一款在手机上本地运行的充电监测与轻量节电工具。Material Design 3 风格，使用纯 Android 框架 API 编写，**不申请联网权限，也没有广告或统计**。
 
-![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-146C43) ![targetSdk 29](https://img.shields.io/badge/targetSdk-29-4B5059) ![Material 3](https://img.shields.io/badge/UI-Material%203-B3261E) ![License MIT](https://img.shields.io/badge/License-MIT-5B5F66)
+`Android 8.0+` · `targetSdk 29` · `Material 3` · `MIT`
 
 ## 功能
 
@@ -34,7 +34,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases) 下载 `GreenCharge-1.0.0.apk` 后安装即可。要求 Android 8.0（API 26）或更高版本。
+从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases/tag/v1.0.0) 下载 [GreenCharge-1.0.0.apk](https://github.com/Deliciousdiamond/GreenCharge/releases/download/v1.0.0/GreenCharge-1.0.0.apk) 后安装即可。要求 Android 8.0（API 26）或更高版本。对应的 SHA-256 校验文件也随 Release 提供。
 
 - 首次开启「充电节电模式」时，应用会把您带到系统的「修改系统设置」页面。只有允许后，调暗屏幕和缩短锁屏才会生效。
 - 开启免打扰时，需要额外允许「勿扰权限」。
