@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base light theme. The three concrete themes map the same MD3 roles to
+         gray-white, red-white and green-white palettes. -->
+    <style name="Theme.GreenCharge.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="gcBackground">@color/gray_background</item>
+        <item name="gcSurface">@color/gray_surface</item>
+        <item name="gcSurfaceContainer">@color/gray_surface_container</item>
+        <item name="gcSurfaceContainerHigh">@color/gray_surface_container_high</item>
+        <item name="gcSurfaceVariant">@color/gray_surface_variant</item>
+        <item name="gcOnSurface">@color/gray_on_surface</item>
+        <item name="gcOnSurfaceVariant">@color/gray_on_surface_variant</item>
+        <item name="gcPrimary">@color/gray_primary</item>
+        <item name="gcOnPrimary">@color/gray_on_primary</item>
+        <item name="gcPrimaryContainer">@color/gray_primary_container</item>
+        <item name="gcOnPrimaryContainer">@color/gray_on_primary_container</item>
+        <item name="gcSecondaryContainer">@color/gray_secondary_container</item>
+        <item name="gcOnSecondaryContainer">@color/gray_on_secondary_container</item>
+        <item name="gcOutline">@color/gray_outline</item>
+        <item name="gcOutlineVariant">@color/gray_outline_variant</item>
+        <item name="gcRipple">@color/gray_ripple</item>
+
+        <item name="android:windowBackground">@color/gray_background</item>
+        <item name="android:statusBarColor">@color/gray_background</item>
+        <item name="android:navigationBarColor">@color/gray_surface_container</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/gray_primary</item>
+        <item name="android:colorControlActivated">@color/gray_primary</item>
+        <item name="android:colorControlNormal">@color/gray_on_surface_variant</item>
+        <item name="android:colorControlHighlight">@color/gray_ripple</item>
+    </style>
+
+    <style name="Theme.GreenCharge.Gray" parent="Theme.GreenCharge.Base" />
+
+    <style name="Theme.GreenCharge.Low" parent="Theme.GreenCharge.Base">
+        <item name="gcBackground">@color/red_background</item>
+        <item name="gcSurface">@color/red_surface</item>
+        <item name="gcSurfaceContainer">@color/red_surface_container</item>
+        <item name="gcSurfaceContainerHigh">@color/red_surface_container_high</item>
+        <item name="gcSurfaceVariant">@color/red_surface_variant</item>
+        <item name="gcOnSurface">@color/red_on_surface</item>
+        <item name="gcOnSurfaceVariant">@color/red_on_surface_variant</item>
+        <item name="gcPrimary">@color/red_primary</item>
+        <item name="gcOnPrimary">@color/red_on_primary</item>
+        <item name="gcPrimaryContainer">@color/red_primary_container</item>
+        <item name="gcOnPrimaryContainer">@color/red_on_primary_container</item>
+        <item name="gcSecondaryContainer">@color/red_secondary_container</item>
+        <item name="gcOnSecondaryContainer">@color/red_on_secondary_container</item>
+        <item name="gcOutline">@color/red_outline</item>
+        <item name="gcOutlineVariant">@color/red_outline_variant</item>
+        <item name="gcRipple">@color/red_ripple</item>
+        <item name="android:windowBackground">@color/red_background</item>
+        <item name="android:statusBarColor">@color/red_background</item>
+        <item name="android:navigationBarColor">@color/red_surface_container</item>
+        <item name="android:colorAccent">@color/red_primary</item>
+        <item name="android:colorControlActivated">@color/red_primary</item>
+        <item name="android:colorControlNormal">@color/red_on_surface_variant</item>
+        <item name="android:colorControlHighlight">@color/red_ripple</item>
+    </style>
+
+    <style name="Theme.GreenCharge.Charging" parent="Theme.GreenCharge.Base">
+        <item name="gcBackground">@color/green_background</item>
+        <item name="gcSurface">@color/green_surface</item>
+        <item name="gcSurfaceContainer">@color/green_surface_container</item>
+        <item name="gcSurfaceContainerHigh">@color/green_surface_container_high</item>
+        <item name="gcSurfaceVariant">@color/green_surface_variant</item>
+        <item name="gcOnSurface">@color/green_on_surface</item>
+        <item name="gcOnSurfaceVariant">@color/green_on_surface_variant</item>
+        <item name="gcPrimary">@color/green_primary</item>
+        <item name="gcOnPrimary">@color/green_on_primary</item>
+        <item name="gcPrimaryContainer">@color/green_primary_container</item>
+        <item name="gcOnPrimaryContainer">@color/green_on_primary_container</item>
+        <item name="gcSecondaryContainer">@color/green_secondary_container</item>
+        <item name="gcOnSecondaryContainer">@color/green_on_secondary_container</item>
+        <item name="gcOutline">@color/green_outline</item>
+        <item name="gcOutlineVariant">@color/green_outline_variant</item>
+        <item name="gcRipple">@color/green_ripple</item>
+        <item name="android:windowBackground">@color/green_background</item>
+        <item name="android:statusBarColor">@color/green_background</item>
+        <item name="android:navigationBarColor">@color/green_surface_container</item>
+        <item name="android:colorAccent">@color/green_primary</item>
+        <item name="android:colorControlActivated">@color/green_primary</item>
+        <item name="android:colorControlNormal">@color/green_on_surface_variant</item>
+        <item name="android:colorControlHighlight">@color/green_ripple</item>
+    </style>
+
+    <!-- Typography -->
+    <style name="GCTextHeadline" parent="">
+        <item name="android:textSize">27sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurface</item>
+    </style>
+    <style name="GCTextTitleLarge" parent="">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurface</item>
+    </style>
+    <style name="GCTextTitleMedium" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurface</item>
+    </style>
+    <style name="GCTextTitleSmall" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurface</item>
+    </style>
+    <style name="GCTextBody" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">?attr/gcOnSurfaceVariant</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+    </style>
+    <style name="GCTextBodySmall" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">?attr/gcOnSurfaceVariant</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+    </style>
+    <style name="GCTextLabel" parent="">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurfaceVariant</item>
+    </style>
+    <style name="GCTextLabelSmall" parent="">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurfaceVariant</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+    <style name="GCTextMetric" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/gcOnSurface</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Buttons -->
+    <style name="GCPillButton" parent="">
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="GCTextButton" parent="">
+        <item name="android:layout_height">40dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textColor">?attr/gcPrimary</item>
+    </style>
+    <style name="GCSegment" parent="">
+        <item name="android:layout_height">36dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

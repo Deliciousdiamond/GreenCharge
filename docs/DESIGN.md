@@ -1,0 +1,77 @@
+# 设计说明
+
+## 配色与状态
+
+绿充沿用 Material 3 的颜色角色（`background`、`surface`、`primary`、`primaryContainer`、`secondaryContainer`、`onSurface`、`outlineVariant` 等），并给每个角色准备了灰白、红白、绿白三组值。主题定义在 `app/res/values/{colors,attrs,styles}.xml`。
+
+| 状态判定 | 主题 | 主色 |
+|---|---|---|
+| `plugged == 0` 且 `percent > 20` | `Theme.GreenCharge.Gray` | `#4B5059` |
+| `plugged == 0` 且 `percent <= 20` | `Theme.GreenCharge.Low` | `#B3261E` |
+| `plugged != 0`（含已充满） | `Theme.GreenCharge.Charging` | `#146C43` |
+
+所有主题都是高对比度浅色主题，并设置 `forceDarkAllowed=false`，以免系统深色模式改变规定的三套配色。
+
+### 三套颜色
+
+| 角色 | 灰白 | 红白 | 绿白 |
+|---|---|---|---|
+| background | `#F5F5F7` | `#FFF8F7` | `#F5FAF4` |
+| surface | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| surfaceContainer | `#ECEEF1` | `#FBEDEA` | `#EAF3E9` |
+| surfaceContainerHigh | `#E4E6EA` | `#F8E4E1` | `#E0EDE0` |
+| onSurface | `#1B1D21` | `#221A19` | `#191D19` |
+| onSurfaceVariant | `#5B5F66` | `#5D3F3C` | `#404A41` |
+| primary | `#4B5059` | `#B3261E` | `#146C43` |
+| onPrimary | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| primaryContainer | `#E1E3E8` | `#FFDAD6` | `#B9F2CC` |
+| onPrimaryContainer | `#191C20` | `#410002` | `#00210F` |
+| secondaryContainer | `#E2E5EA` | `#FFDAD6` | `#D0E8D4` |
+| outline | `#8E9299` | `#8C716D` | `#6E7A71` |
+| outlineVariant | `#D5D7DC` | `#E4C9C5` | `#BEC9BF` |
+
+## 界面结构
+
+- **顶部应用栏**：品牌徽标、应用名、副标题；右侧为充电记录入口。
+- **充电页**：主色容器卡片（状态 + 环形电量仪表 + 3 项指标）、填充/描边按钮、曲线卡片、建议卡片。
+- **节电页**：节电模式主卡片、按需出现的授权卡片、三组开关选项（亮度滑块 10%–50%，锁屏时长 15/30/60 秒，免打扰）、系统省电设置入口和原理说明。
+- **设置页**：充电提醒（80/90/100% 与 42°C）、三套配色样例卡、后台守护说明、隐私说明与关于卡片。
+- **充电记录页**：进行中的充电置顶，其后是最多 20 条已结束记录；每条卡片显示时间、电量区间、时长、最高温度、平均功率与曲线。
+
+控件都使用代码设置圆角、描边与主题色，避免依赖第三方 Material Components 库。环形仪表与曲线由自定义 `View` 绘制。
+
+## 主题切换流程
+
+1. 电池快照由 `ACTION_BATTERY_CHANGED` 的粘性广播和 `BatteryManager` 读取。
+2. 当前状态映射为 `AppTheme.Mode`，Activity 在 `onCreate` 中先 `setTheme`，再加载布局。
+3. 前台每秒刷新一次；当模式改变时调用 `recreate()`，保留当前底部导航页签。
+4. 充电记录页同样监听模式变化，以便拔下电源时刷新记录。
+
+## 节电设置的生命周期
+
+- **应用**：在 `OptimizeManager.sync()` 中，仅当「节电模式开 + 已接通电源 + 对应权限已授予」时修改系统设置。
+- **保存原值**：第一次真正修改前，把原亮度、原亮度模式、原锁屏时间或原勿扰过滤器保存到本地。
+- **恢复**：模式关闭、拔下电源、应用回到前台检测到过期的活动状态或重启后发现未充电时恢复。所有设置写入都用 `SecurityException` 保护；权限被撤销时不会崩溃。
+- **范围**：亮度、自动亮度模式、锁屏超时、勿扰状态。应用不会尝试关闭网络、杀进程或修改 CPU 调度。
+
+## 充电记录
+
+记录保存在 `SharedPreferences("greencharge_sessions")` 的 JSON 中：
+
+- `active_session`：当前正在进行的充电。
+- `finished_sessions`：最多 20 条已结束记录。
+- 采样：电量变化、温度变化 ≥ 1°C，或到达采样间隔（常规 60 秒；样本超过 240 条后放慢到 180 秒）时追加；达到 420 条时把较早的样本做一次二分抽稀。长时间充电不会无限增长。
+- 拔下电源或服务被重建时自动补上结束样本；过期的活动记录会以最后一次样本结束，避免记录丢失。
+
+## 剩余时间估算
+
+1. 优先使用 `BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER`（或只读 sysfs 中的 `charge_counter` / `charge_full`）和当前电流，计算剩余容量与满电容量。
+2. 如果只有库仑计与当前电量百分比，则按比例推算满电容量。
+3. 都没有时，若本次充电已经有至少 3 分钟的采样并且电量上涨 ≥ 1%，用百分比对时间的斜率估算。
+4. 前 10 分钟内仍无可用数据时显示「计算中」，之后显示「—」。
+
+## 通知
+
+- `charging_monitor`：低重要性、无声音、无震动、不可滑除的前台服务通知，内容为电量、功率、温度与预计时间。
+- `charging_alerts`：高重要性的提醒渠道，用于目标电量与高温提醒。
+- 每轮充电对每个提醒只触发一次；提醒开关或目标值改变时会重置对应标志。

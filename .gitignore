@@ -1,0 +1,14 @@
+# Build output and local signing material
+build/
+keystore/
+.env
+*.jks
+*.keystore
+*.apk
+*.idsig
+
+# IDE / OS junk
+.idea/
+*.iml
+local.properties
+.DS_Store

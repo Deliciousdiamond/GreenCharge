@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="gcBackground" format="color" />
+    <attr name="gcSurface" format="color" />
+    <attr name="gcSurfaceContainer" format="color" />
+    <attr name="gcSurfaceContainerHigh" format="color" />
+    <attr name="gcSurfaceVariant" format="color" />
+    <attr name="gcOnSurface" format="color" />
+    <attr name="gcOnSurfaceVariant" format="color" />
+    <attr name="gcPrimary" format="color" />
+    <attr name="gcOnPrimary" format="color" />
+    <attr name="gcPrimaryContainer" format="color" />
+    <attr name="gcOnPrimaryContainer" format="color" />
+    <attr name="gcSecondaryContainer" format="color" />
+    <attr name="gcOnSecondaryContainer" format="color" />
+    <attr name="gcOutline" format="color" />
+    <attr name="gcOutlineVariant" format="color" />
+    <attr name="gcRipple" format="color" />
+</resources>
