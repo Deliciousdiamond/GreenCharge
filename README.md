@@ -6,8 +6,9 @@
 
 ## 功能
 
-- **充电监测**：大号环形仪表实时显示电量、充电功率、电池温度、充电类型与电池健康度，并在数据可用时估算充满所需时间。
-- **三套自适应配色**：界面随电池状态自动切换，配色完全由 Material 3 颜色角色驱动。
+- **仪表盘**：大号环形仪表实时显示电量、充电功率、电池温度、充电类型与充满时间估算；下方「电池详情」还列出电池电压、充电电流、电池健康、电池技术、本次充电时长与本次充入电量。
+- **三套自适应配色**：界面随电池状态自动切换，配色完全由 Material 3 颜色角色驱动。切换时所有颜色在约 0.5 秒内平滑渐变，不重建界面，插上充电器时不会黑屏闪烁。
+- **高斯模糊背景**：顶部与底部有由 RenderScript 高斯模糊生成的环境光晕，顶栏与底部导航透出柔和的主题色；不支持 RenderScript 的设备自动回退到柔和径向渐变。
 
   | 状态 | 配色 |
   |---|---|
@@ -23,10 +24,11 @@
 
 ## 界面预览
 
-应用使用单 Activity 加三个底部导航页：**充电**、**节电**、**设置**，另有充电记录页。核心组件遵循 Material 3 的视觉语言：
+应用使用单 Activity 加三个底部导航页：**仪表盘**、**节电**、**设置**，另有充电记录页。顶部栏只显示当前页面名称（如「仪表盘」），不再显示应用名、副标题或品牌图标。核心组件遵循 Material 3 的视觉语言：
 
 - 圆角卡片（24–28dp）、色调容器、描边卡片与胶囊按钮；
-- 环形电量仪表、平滑的面积折线图、三套配色的小型预览色板；
+- 环形电量仪表、平滑的面积折线图、三套配色的小型预览色板、六项电池详情数据；
+- 半透明底部导航与高斯模糊环境光晕；
 - 带胶囊选中指示器的底部导航、MD3 风格分段按钮、开关和滑块；
 - 顶部应用栏、历史记录页与原生通知。
 
@@ -34,7 +36,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases/tag/v1.0.0) 下载 [GreenCharge-1.0.0.apk](https://github.com/Deliciousdiamond/GreenCharge/releases/download/v1.0.0/GreenCharge-1.0.0.apk) 后安装即可。要求 Android 8.0（API 26）或更高版本。对应的 SHA-256 校验文件也随 Release 提供。
+从 [Releases](https://github.com/Deliciousdiamond/GreenCharge/releases/tag/v1.1.0) 下载 [GreenCharge-1.1.0.apk](https://github.com/Deliciousdiamond/GreenCharge/releases/download/v1.1.0/GreenCharge-1.1.0.apk) 后安装即可。要求 Android 8.0（API 26）或更高版本。对应的 SHA-256 校验文件也随 Release 提供。
 
 - 首次开启「充电节电模式」时，应用会把您带到系统的「修改系统设置」页面。只有允许后，调暗屏幕和缩短锁屏才会生效。
 - 开启免打扰时，需要额外允许「勿扰权限」。
@@ -77,7 +79,7 @@ export LAMBDA_STUBS="$HOME/Android/Sdk/build-tools/34.0.0/core-lambda-stubs.jar"
 ./build.sh
 ```
 
-产物位于 `build/GreenCharge-1.0.0.apk`。构建脚本会读取本地 `.env`；`keystore/`、`.env` 和 `build/` 都已在 `.gitignore` 中排除。
+产物位于 `build/GreenCharge-1.1.0.apk`。构建脚本会读取本地 `.env`；`keystore/`、`.env` 和 `build/` 都已在 `.gitignore` 中排除。
 
 ## 项目结构
 
@@ -89,8 +91,8 @@ app/
     values/      Material 3 角色 → 灰白/红白/绿白三套主题、字符串、样式
     drawable/    自绘矢量图标与自适应启动图标
   src/com/deliciousdiamond/greencharge/
-    MainActivity.java          三页主界面与主题切换
-    HistoryActivity.java       充电记录页
+    MainActivity.java          三页主界面、运行时主题渐变与仪表盘
+    HistoryActivity.java       充电记录页（同样支持主题渐变）
     MonitorService.java        充电监测前台服务
     OptimizeManager.java       节电设置的保存、应用与恢复
     BatterySnapshot.java       电池快照与充满时间估算
@@ -99,6 +101,7 @@ app/
     NotificationHelper.java    通知渠道与通知构建
     PowerConnectionReceiver.java / BootReceiver.java
     BatteryGaugeView.java / SparklineView.java / PaletteSwatchView.java
+    BlurredAuraView.java       高斯模糊环境光晕（RenderScript + 渐变回退）
 docs/DESIGN.md
 build.sh
 scripts/generate-keystore.sh
@@ -107,6 +110,7 @@ scripts/generate-keystore.sh
 ## 已知边界
 
 - 部分设备不提供充电电流或库仑计，此时功率会显示「—」，充满时间会先显示「计算中」，待本次采样出现足够变化后改为估算值或「—」。
+- 高斯模糊依赖 Android 框架的 RenderScript（API 26+）。如果设备或 ROM 不支持，会退回不使用 RenderScript 的径向渐变背景，界面功能不受影响。
 - 系统或厂商对后台服务的限制可能影响长时间锁屏后的监测；应用已使用前台服务并在充电时自动启动，但不会申请忽略电池优化。
 - 本版本面向手机，最低 Android 8.0，目标 API 29。
 

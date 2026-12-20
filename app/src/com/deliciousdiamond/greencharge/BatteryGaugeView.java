@@ -24,15 +24,17 @@ public class BatteryGaugeView extends View {
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF arcBounds = new RectF();
 
-    private final int primaryColor;
-    private final int onSurfaceColor;
-    private final int onSurfaceVariantColor;
+    private int primaryColor;
+    private int onSurfaceColor;
+    private int onSurfaceVariantColor;
+    private AppTheme.Palette palette;
 
     private int targetPercent;
     private float shownPercent;
     private float spinDegrees;
     private boolean charging;
     private boolean low;
+    private boolean labelActive;
     private boolean attached;
     private String label = "";
     private ValueAnimator percentAnimator;
@@ -73,8 +75,9 @@ public class BatteryGaugeView extends View {
         targetPercent = Math.max(0, Math.min(100, percent));
         this.charging = charging;
         this.low = low;
+        this.labelActive = charging || low;
         this.label = label == null ? "" : label;
-        labelPaint.setColor((charging || low) ? primaryColor : onSurfaceVariantColor);
+        labelPaint.setColor(labelActive ? primaryColor : onSurfaceVariantColor);
         setContentDescription(getContext().getString(R.string.cd_gauge, targetPercent, this.label));
         if (attached) {
             animateToTarget();
@@ -82,6 +85,24 @@ public class BatteryGaugeView extends View {
             invalidate();
         }
         updateSpinAnimation();
+    }
+
+    /** Updates every color used by the gauge without recreating the view. */
+    public void setPalette(AppTheme.Palette palette) {
+        this.palette = palette;
+        if (palette == null) {
+            return;
+        }
+        primaryColor = palette.primary;
+        onSurfaceColor = palette.onSurface;
+        onSurfaceVariantColor = palette.onSurfaceVariant;
+        trackPaint.setColor(Ui.withAlpha(primaryColor, 0x3D));
+        progressPaint.setColor(primaryColor);
+        spinPaint.setColor(Ui.withAlpha(primaryColor, 0x66));
+        numberPaint.setColor(onSurfaceColor);
+        signPaint.setColor(onSurfaceColor);
+        labelPaint.setColor(labelActive ? primaryColor : onSurfaceVariantColor);
+        invalidate();
     }
 
     private void animateToTarget() {

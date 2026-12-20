@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">绿充</string>
     <string name="app_tagline">充电监测 · 轻量节电</string>
-    <string name="tab_charge">充电</string>
+    <string name="tab_dashboard">仪表盘</string>
     <string name="tab_save">节电</string>
     <string name="tab_settings">设置</string>
     <string name="cd_history">打开充电记录</string>
@@ -31,6 +31,13 @@
     <string name="metric_power">充电功率</string>
     <string name="metric_temp">电池温度</string>
     <string name="metric_estimate">预计充满</string>
+    <string name="battery_details_title">电池详情</string>
+    <string name="detail_voltage">电池电压</string>
+    <string name="detail_current">充电电流</string>
+    <string name="detail_health">电池健康</string>
+    <string name="detail_technology">电池技术</string>
+    <string name="detail_duration">本次时长</string>
+    <string name="detail_added">本次充入</string>
     <string name="value_unavailable">—</string>
     <string name="value_estimating">计算中</string>
     <string name="value_full">已充满</string>
@@ -174,6 +181,12 @@
     <string name="duration_minutes">%1$d 分钟</string>
     <string name="duration_hours">%1$d 小时</string>
     <string name="duration_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="duration_lt_minute_compact">&lt;1分</string>
+    <string name="duration_minutes_compact">%1$d分</string>
+    <string name="duration_hours_compact">%1$d时</string>
+    <string name="duration_hours_minutes_compact">%1$d时%2$d分</string>
+    <string name="detail_added_value">+%1$d%%</string>
+    <string name="detail_added_zero">0%</string>
     <string name="cd_clear_history">清空充电记录</string>
 
     <!-- Notifications -->

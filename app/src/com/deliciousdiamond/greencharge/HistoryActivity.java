@@ -1,5 +1,8 @@
 package com.deliciousdiamond.greencharge;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
@@ -12,6 +15,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,14 +32,23 @@ import java.util.Locale;
 public class HistoryActivity extends Activity {
     private AppTheme.Mode currentMode;
     private AppTheme.Palette palette;
-    private boolean resumed;
+    private ValueAnimator themeAnimator;
+    private int themeToken = 0;
 
+    private View rootView;
+    private BlurredAuraView auraView;
     private ImageView btnBack;
+    private ImageView ivEmptyIcon;
     private TextView btnClear;
+    private TextView tvHistoryTitle;
     private TextView tvHistorySub;
+    private TextView tvEmptyTitle;
+    private TextView tvEmptyDesc;
     private View emptyState;
     private View emptyIconBadge;
     private LinearLayout sessionList;
+    private final List<CardRefs> cards = new ArrayList<>();
+
     private final SimpleDateFormat dateTimeFormat =
             new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA);
     private final SimpleDateFormat clockFormat = new SimpleDateFormat("HH:mm", Locale.CHINA);
@@ -49,7 +62,8 @@ public class HistoryActivity extends Activity {
             AppTheme.Mode mode = AppTheme.modeFor(BatterySnapshot.fromIntent(HistoryActivity.this, intent));
             if (mode != currentMode) {
                 currentMode = mode;
-                recreate();
+                animateThemeTo(mode);
+                loadSessions();
             }
         }
     };
@@ -62,53 +76,139 @@ public class HistoryActivity extends Activity {
         palette = AppTheme.palette(this, currentMode);
         setContentView(R.layout.activity_history);
 
+        rootView = findViewById(R.id.history_root);
+        auraView = findViewById(R.id.history_aura);
         btnBack = findViewById(R.id.btn_back);
         btnClear = findViewById(R.id.btn_clear);
+        tvHistoryTitle = findViewById(R.id.tv_history_title);
         tvHistorySub = findViewById(R.id.tv_history_sub);
         emptyState = findViewById(R.id.empty_state);
         emptyIconBadge = findViewById(R.id.empty_icon_badge);
+        ivEmptyIcon = findViewById(R.id.iv_empty_icon);
+        tvEmptyTitle = findViewById(R.id.tv_empty_title);
+        tvEmptyDesc = findViewById(R.id.tv_empty_desc);
         sessionList = findViewById(R.id.session_list);
 
-        Ui.styleIconButton(btnBack, 40f, Color.TRANSPARENT, palette.ripple);
-        btnBack.setImageTintList(ColorStateList.valueOf(palette.onSurface));
         btnBack.setOnClickListener(view -> finish());
-        Ui.styleButton(btnClear, Color.TRANSPARENT, Color.TRANSPARENT,
-                palette.primary, 20f, palette.ripple);
         btnClear.setOnClickListener(view -> confirmClear());
-        emptyIconBadge.setBackground(Ui.oval(palette.primaryContainer));
+        applyCurrentTheme();
         applySystemBars();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (AppTheme.detect(this) != currentMode) {
-            recreate();
-            return;
+        AppTheme.Mode detected = AppTheme.detect(this);
+        if (detected != currentMode) {
+            currentMode = detected;
+            animateThemeTo(detected);
         }
-        resumed = true;
         registerReceiver(modeReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        applySystemBars();
+        applyCurrentTheme();
         loadSessions();
     }
 
     @Override
     protected void onPause() {
-        resumed = false;
         try {
             unregisterReceiver(modeReceiver);
         } catch (IllegalArgumentException ignored) {
-            // Not registered after a recreate().
+            // Not registered yet.
         }
         super.onPause();
     }
 
+    @Override
+    protected void onDestroy() {
+        themeToken++;
+        if (themeAnimator != null) {
+            themeAnimator.cancel();
+            themeAnimator = null;
+        }
+        super.onDestroy();
+    }
+
+    private void applyCurrentTheme() {
+        final AppTheme.Palette p = palette;
+        if (p == null || rootView == null) {
+            return;
+        }
+        rootView.setBackgroundColor(p.background);
+        auraView.setPalette(p);
+        Ui.styleIconButton(btnBack, 40f, Color.TRANSPARENT, p.ripple);
+        btnBack.setImageTintList(ColorStateList.valueOf(p.onSurface));
+        Ui.styleButton(btnClear, Color.TRANSPARENT, Color.TRANSPARENT,
+                p.primary, 20f, p.ripple);
+        emptyIconBadge.setBackground(Ui.oval(p.primaryContainer));
+        ivEmptyIcon.setImageTintList(ColorStateList.valueOf(p.primary));
+        tvHistoryTitle.setTextColor(p.onSurface);
+        tvHistorySub.setTextColor(p.onSurfaceVariant);
+        tvEmptyTitle.setTextColor(p.onSurface);
+        tvEmptyDesc.setTextColor(p.onSurfaceVariant);
+        for (CardRefs ref : cards) {
+            styleCard(ref, p);
+        }
+        applySystemBarColors();
+    }
+
+    private void animateThemeTo(AppTheme.Mode mode) {
+        final AppTheme.Palette from = palette;
+        final AppTheme.Palette to = AppTheme.palette(this, mode);
+        themeToken++;
+        final int token = themeToken;
+        if (themeAnimator != null) {
+            themeAnimator.cancel();
+        }
+        if (from == null) {
+            palette = to;
+            applyCurrentTheme();
+            return;
+        }
+        themeAnimator = ValueAnimator.ofFloat(0f, 1f);
+        themeAnimator.setDuration(520L);
+        themeAnimator.setInterpolator(new DecelerateInterpolator());
+        themeAnimator.addUpdateListener(animation -> {
+            if (token != themeToken) {
+                return;
+            }
+            palette = AppTheme.interpolate(from, to, (float) animation.getAnimatedValue());
+            applyCurrentTheme();
+        });
+        themeAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (token != themeToken) {
+                    return;
+                }
+                themeAnimator = null;
+                palette = to;
+                applyCurrentTheme();
+            }
+        });
+        themeAnimator.start();
+    }
+
     private void applySystemBars() {
+        applySystemBarColors();
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    private void applySystemBarColors() {
         Window window = getWindow();
         window.setStatusBarColor(palette.background);
         window.setNavigationBarColor(palette.surfaceContainer);
-        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    private void styleCard(CardRefs ref, AppTheme.Palette p) {
+        Ui.setCard(ref.card, this, p.surface, p.outlineVariant, 24f);
+        ref.date.setTextColor(p.onSurface);
+        ref.level.setTextColor(p.onSurface);
+        ref.meta.setTextColor(p.onSurfaceVariant);
+        ref.badge.setBackground(Ui.rounded(this, 12f,
+                ref.ongoing ? p.primary : p.primaryContainer));
+        ref.badge.setTextColor(ref.ongoing ? p.onPrimary : p.onPrimaryContainer);
+        ref.chart.setPalette(p);
     }
 
     private void loadSessions() {
@@ -129,6 +229,7 @@ public class HistoryActivity extends Activity {
         Ui.setVisible(btnClear, !finished.isEmpty());
         tvHistorySub.setText(getString(R.string.history_count, all.size()));
         sessionList.removeAllViews();
+        cards.clear();
 
         LayoutInflater inflater = LayoutInflater.from(this);
         for (SessionStore.Session session : all) {
@@ -140,23 +241,20 @@ public class HistoryActivity extends Activity {
             card.setLayoutParams(params);
             int pad = Math.round(Ui.dp(this, 18f));
             card.setPadding(pad, pad, pad, Math.round(Ui.dp(this, 14f)));
-            Ui.setCard(card, this, palette.surface, palette.outlineVariant, 24f);
 
-            TextView date = card.findViewById(R.id.tv_session_date);
-            TextView badge = card.findViewById(R.id.tv_session_badge);
-            TextView level = card.findViewById(R.id.tv_session_level);
-            TextView meta = card.findViewById(R.id.tv_session_meta);
-            SparklineView chart = card.findViewById(R.id.session_chart);
+            CardRefs ref = new CardRefs();
+            ref.card = card;
+            ref.date = card.findViewById(R.id.tv_session_date);
+            ref.badge = card.findViewById(R.id.tv_session_badge);
+            ref.level = card.findViewById(R.id.tv_session_level);
+            ref.meta = card.findViewById(R.id.tv_session_meta);
+            ref.chart = card.findViewById(R.id.session_chart);
+            ref.ongoing = session.isOngoing();
 
-            date.setText(sessionTitle(session));
-            boolean ongoing = session.isOngoing();
-            badge.setText(ongoing ? R.string.session_ongoing : R.string.session_done);
-            badge.setBackground(Ui.rounded(this, 12f, ongoing
-                    ? palette.primary : palette.primaryContainer));
-            badge.setTextColor(ongoing ? palette.onPrimary : palette.onPrimaryContainer);
-
-            int endPercent = ongoing ? session.lastPercent() : session.endPct;
-            level.setText(getString(R.string.session_level_range, session.startPct, endPercent));
+            ref.date.setText(sessionTitle(session));
+            ref.badge.setText(ref.ongoing ? R.string.session_ongoing : R.string.session_done);
+            int endPercent = ref.ongoing ? session.lastPercent() : session.endPct;
+            ref.level.setText(getString(R.string.session_level_range, session.startPct, endPercent));
 
             String duration = Formats.duration(this, session.durationMillis());
             float peakTemp = session.tempMaxC();
@@ -167,9 +265,11 @@ public class HistoryActivity extends Activity {
             String powerText = Float.isNaN(avgPower)
                     ? getString(R.string.session_no_power)
                     : getString(R.string.session_avg_power, Formats.power(avgPower));
-            meta.setText(duration + " · " + peakText + " · " + powerText);
-            chart.setSession(session);
+            ref.meta.setText(duration + " · " + peakText + " · " + powerText);
+            ref.chart.setSession(session);
+            styleCard(ref, palette);
 
+            cards.add(ref);
             sessionList.addView(card);
         }
     }
@@ -203,5 +303,15 @@ public class HistoryActivity extends Activity {
                     Toast.makeText(this, R.string.history_cleared, Toast.LENGTH_SHORT).show();
                 })
                 .show();
+    }
+
+    private static final class CardRefs {
+        View card;
+        TextView date;
+        TextView badge;
+        TextView level;
+        TextView meta;
+        SparklineView chart;
+        boolean ongoing;
     }
 }

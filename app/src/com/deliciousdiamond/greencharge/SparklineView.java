@@ -27,10 +27,10 @@ public class SparklineView extends View {
     private final Path fillPath = new Path();
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
-    private final int primaryColor;
-    private final int labelColor;
-    private final int gridColor;
-    private final int surfaceColor;
+    private int primaryColor;
+    private int labelColor;
+    private int gridColor;
+    private int surfaceColor;
     private SessionStore.Session session;
 
     public SparklineView(Context context, AttributeSet attrs) {
@@ -63,6 +63,23 @@ public class SparklineView extends View {
 
     public void setSession(SessionStore.Session session) {
         this.session = session;
+        invalidate();
+    }
+
+    /** Updates chart colors in place during a palette transition. */
+    public void setPalette(AppTheme.Palette palette) {
+        if (palette == null) {
+            return;
+        }
+        primaryColor = palette.primary;
+        labelColor = palette.onSurfaceVariant;
+        gridColor = palette.outlineVariant;
+        surfaceColor = palette.surface;
+        gridPaint.setColor(Ui.withAlpha(gridColor, 0x99));
+        labelPaint.setColor(labelColor);
+        linePaint.setColor(primaryColor);
+        haloPaint.setColor(surfaceColor);
+        dotPaint.setColor(primaryColor);
         invalidate();
     }
 

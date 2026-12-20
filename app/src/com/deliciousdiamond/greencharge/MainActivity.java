@@ -1,6 +1,9 @@
 package com.deliciousdiamond.greencharge;
 
 import android.app.Activity;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -14,13 +17,18 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Single-activity Material 3 interface with three pages:
@@ -39,6 +47,9 @@ public class MainActivity extends Activity {
     private int currentTab = TAB_HOME;
     private AppTheme.Mode currentMode;
     private AppTheme.Palette palette;
+    private AppTheme.Palette idlePalette;
+    private AppTheme.Palette lowPalette;
+    private AppTheme.Palette chargingPalette;
     private BatterySnapshot currentSnapshot;
     private SessionStore.Session activeForUi;
     private int lastChartPercent = -1;
@@ -46,15 +57,19 @@ public class MainActivity extends Activity {
     private boolean resumed;
     private boolean bindingUi;
     private String appVersion = "";
+    private ValueAnimator themeAnimator;
+    private int themeToken = 0;
+    private final List<ThemedText> themedTexts = new ArrayList<>();
+    private final List<ThemedIcon> themedIcons = new ArrayList<>();
 
+    private View rootView;
+    private BlurredAuraView auraView;
     private View pageHome;
     private View pageSave;
     private View pageSettings;
 
     // Chrome
-    private View logoBadge;
-    private ImageView logoIcon;
-    private ImageView btnHistory;
+    private TextView tvPageTitle;
     private LinearLayout bottomNav;
     private LinearLayout navHome;
     private LinearLayout navSave;
@@ -75,6 +90,8 @@ public class MainActivity extends Activity {
     private View statPanel;
     private View cardChart;
     private View cardTip;
+    private View cardDetails;
+    private View detailsDivider;
     private View heroDivider1;
     private View heroDivider2;
     private TextView tvHeroStatus;
@@ -90,6 +107,12 @@ public class MainActivity extends Activity {
     private TextView tvTip;
     private BatteryGaugeView gauge;
     private SparklineView homeChart;
+    private TextView tvVoltage;
+    private TextView tvCurrent;
+    private TextView tvHealth;
+    private TextView tvTechnology;
+    private TextView tvDuration;
+    private TextView tvAdded;
 
     // Optimize
     private View cardOptMaster;
@@ -171,10 +194,14 @@ public class MainActivity extends Activity {
         currentMode = AppTheme.modeFor(currentSnapshot);
         setTheme(AppTheme.themeRes(currentMode));
         palette = AppTheme.palette(this, currentMode);
+        idlePalette = AppTheme.palette(this, AppTheme.Mode.IDLE);
+        lowPalette = AppTheme.palette(this, AppTheme.Mode.LOW);
+        chargingPalette = AppTheme.palette(this, AppTheme.Mode.CHARGING);
         NotificationHelper.ensureChannels(this);
         setContentView(R.layout.activity_main);
 
         bindViews();
+        collectThemedViews();
         setupChrome();
         setupHome();
         setupOptimize();
@@ -182,6 +209,7 @@ public class MainActivity extends Activity {
 
         currentTab = savedInstanceState == null ? TAB_HOME
                 : savedInstanceState.getInt(STATE_TAB, TAB_HOME);
+        applyCurrentTheme();
         selectTab(currentTab);
     }
 
@@ -189,10 +217,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         BatterySnapshot snapshot = BatterySnapshot.read(this);
-        if (AppTheme.modeFor(snapshot) != currentMode) {
-            recreate();
-            return;
-        }
         resumed = true;
         OptimizeManager.sync(this, snapshot);
         if (snapshot.isPlugged()) {
@@ -214,7 +238,7 @@ public class MainActivity extends Activity {
         try {
             unregisterReceiver(batteryReceiver);
         } catch (IllegalArgumentException ignored) {
-            // Not registered after an early recreate().
+            // Not registered yet.
         }
         super.onPause();
     }
@@ -237,6 +261,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(ticker);
+        themeToken++;
+        if (themeAnimator != null) {
+            themeAnimator.cancel();
+            themeAnimator = null;
+        }
         super.onDestroy();
     }
 
@@ -245,13 +274,13 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------------
 
     private void bindViews() {
+        rootView = findViewById(R.id.activity_root);
+        auraView = findViewById(R.id.aura);
         pageHome = findViewById(R.id.page_home);
         pageSave = findViewById(R.id.page_save);
         pageSettings = findViewById(R.id.page_settings);
 
-        logoBadge = findViewById(R.id.logo_badge);
-        logoIcon = findViewById(R.id.logo_icon);
-        btnHistory = findViewById(R.id.btn_history);
+        tvPageTitle = findViewById(R.id.tv_page_title);
         bottomNav = findViewById(R.id.bottom_nav);
         navHome = findViewById(R.id.nav_home);
         navSave = findViewById(R.id.nav_save);
@@ -271,6 +300,8 @@ public class MainActivity extends Activity {
         statPanel = findViewById(R.id.stat_panel);
         cardChart = findViewById(R.id.card_chart);
         cardTip = findViewById(R.id.card_tip);
+        cardDetails = findViewById(R.id.card_details);
+        detailsDivider = findViewById(R.id.details_divider);
         heroDivider1 = findViewById(R.id.hero_divider_1);
         heroDivider2 = findViewById(R.id.hero_divider_2);
         tvHeroStatus = findViewById(R.id.tv_hero_status);
@@ -286,6 +317,12 @@ public class MainActivity extends Activity {
         tvTip = findViewById(R.id.tv_tip);
         gauge = findViewById(R.id.gauge);
         homeChart = findViewById(R.id.home_chart);
+        tvVoltage = findViewById(R.id.tv_voltage);
+        tvCurrent = findViewById(R.id.tv_current);
+        tvHealth = findViewById(R.id.tv_health);
+        tvTechnology = findViewById(R.id.tv_technology);
+        tvDuration = findViewById(R.id.tv_duration);
+        tvAdded = findViewById(R.id.tv_added);
 
         cardOptMaster = findViewById(R.id.card_opt_master);
         cardPermWrite = findViewById(R.id.card_perm_write);
@@ -337,15 +374,45 @@ public class MainActivity extends Activity {
         swatchGreen = findViewById(R.id.swatch_green);
     }
 
-    private void setupChrome() {
-        logoBadge.setBackground(Ui.oval(palette.primaryContainer));
-        logoIcon.setImageTintList(ColorStateList.valueOf(palette.primary));
-        Ui.styleIconButton(btnHistory, 40f, palette.surfaceContainer, palette.ripple);
-        btnHistory.setImageTintList(ColorStateList.valueOf(palette.onSurfaceVariant));
-        btnHistory.setOnClickListener(view -> openHistory());
+    /**
+     * Records which palette role each XML-themed TextView/ImageView currently
+     * uses, so a runtime palette change can recolor existing views in place.
+     * View colours that are set by code during each apply pass are skipped here.
+     */
+    private void collectThemedViews() {
+        themedTexts.clear();
+        themedIcons.clear();
+        collectThemedViews(rootView);
+    }
 
+    private void collectThemedViews(View view) {
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            int role = AppTheme.findRole(palette, textView.getCurrentTextColor());
+            if (role >= 0) {
+                themedTexts.add(new ThemedText(textView, role));
+            }
+        } else if (view instanceof ImageView) {
+            ImageView imageView = (ImageView) view;
+            ColorStateList tint = imageView.getImageTintList();
+            if (tint != null) {
+                int role = AppTheme.findRole(palette, tint.getDefaultColor());
+                if (role >= 0) {
+                    themedIcons.add(new ThemedIcon(imageView, role));
+                }
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectThemedViews(group.getChildAt(i));
+            }
+        }
+    }
+
+    private void setupChrome() {
         bottomNav.setBackground(Ui.roundedTop(this, 28f, palette.surfaceContainer));
-        navHomeLabel.setText(R.string.tab_charge);
+        navHomeLabel.setText(R.string.tab_dashboard);
         navSaveLabel.setText(R.string.tab_save);
         navSettingsLabel.setText(R.string.tab_settings);
         navSaveIcon.setImageResource(R.drawable.ic_eco);
@@ -522,18 +589,169 @@ public class MainActivity extends Activity {
         tvVersion.setText(getString(R.string.set_version, appVersion));
     }
 
+    // ---------------------------------------------------------------------
+    // Live Material 3 theming (no Activity recreation when the mode changes)
+    // ---------------------------------------------------------------------
+
+    /** Paints every themed view with the current (possibly interpolated) palette. */
+    private void applyCurrentTheme() {
+        final AppTheme.Palette p = palette;
+        if (p == null || rootView == null) {
+            return;
+        }
+        for (ThemedText themed : themedTexts) {
+            themed.view.setTextColor(AppTheme.roleColor(p, themed.role));
+        }
+        for (ThemedIcon themed : themedIcons) {
+            themed.view.setImageTintList(ColorStateList.valueOf(AppTheme.roleColor(p, themed.role)));
+        }
+        applyChromeTheme(p);
+        applyHomeTheme(p);
+        applyOptimizeTheme(p);
+        applySettingsTheme(p);
+        applySystemBarColors();
+    }
+
+    private void applyChromeTheme(AppTheme.Palette p) {
+        rootView.setBackgroundColor(p.background);
+        tvPageTitle.setTextColor(p.onSurface);
+        auraView.setPalette(p);
+        bottomNav.setBackground(Ui.roundedTop(this, 28f,
+                Ui.withAlpha(p.surfaceContainer, 0xE6)));
+        navHome.setBackground(Ui.transparentRipple(p.ripple));
+        navSave.setBackground(Ui.transparentRipple(p.ripple));
+        navSettings.setBackground(Ui.transparentRipple(p.ripple));
+        styleNavItems();
+    }
+
+    private void applyHomeTheme(AppTheme.Palette p) {
+        Ui.setCard(cardHero, this, p.primaryContainer, Color.TRANSPARENT, 28f);
+        heroBadge.setBackground(Ui.oval(p.surface));
+        Ui.setCard(statPanel, this, p.surface, Color.TRANSPARENT, 20f);
+        heroDivider1.setBackgroundColor(p.outlineVariant);
+        heroDivider2.setBackgroundColor(p.outlineVariant);
+        Ui.setCard(cardDetails, this, p.surface, p.outlineVariant, 24f);
+        detailsDivider.setBackgroundColor(p.outlineVariant);
+        Ui.setCard(cardChart, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardTip, this, p.surfaceContainer, Color.TRANSPARENT, 24f);
+
+        Ui.styleButton(btnManageSave, p.primary, Color.TRANSPARENT,
+                p.onPrimary, 24f, Ui.withAlpha(p.onPrimary, 0x33));
+        Ui.styleButton(btnOpenHistory, Color.TRANSPARENT, p.outline,
+                p.primary, 24f, p.ripple);
+        Ui.styleButton(btnChartMore, Color.TRANSPARENT, Color.TRANSPARENT,
+                p.primary, 20f, p.ripple);
+        gauge.setPalette(p);
+        homeChart.setPalette(p);
+    }
+
+    private void applyOptimizeTheme(AppTheme.Palette p) {
+        Ui.setCard(cardOptMaster, this, p.primaryContainer, Color.TRANSPARENT, 28f);
+        Ui.setCard(cardPermWrite, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardPermDnd, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardOptions, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardWhy, this, p.surfaceContainer, Color.TRANSPARENT, 24f);
+        Ui.setCard(segTimeout, this, p.surfaceContainerHigh, Color.TRANSPARENT, 22f);
+        optDivider1.setBackgroundColor(p.outlineVariant);
+        optDivider2.setBackgroundColor(p.outlineVariant);
+
+        Ui.tintSwitch(switchMaster, p);
+        Ui.tintSwitch(switchDim, p);
+        Ui.tintSwitch(switchTimeout, p);
+        Ui.tintSwitch(switchDnd, p);
+        Ui.tintSeekBar(seekBrightness, p);
+        styleTextButton(btnGrantWrite);
+        styleTextButton(btnGrantDnd);
+        styleTextButton(btnRestore);
+        styleTextButton(btnBatterySaver);
+        tvOptStatus.setTextColor(p.onPrimaryContainer);
+        styleSegments(new TextView[]{seg15, seg30, seg60},
+                new int[]{15, 30, 60}, OptimizeManager.getTimeoutSeconds(this));
+    }
+
+    private void applySettingsTheme(AppTheme.Palette p) {
+        Ui.setCard(cardNotif, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardReminders, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardTheme, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardGuardian, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardPrivacy, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(cardAbout, this, p.surface, p.outlineVariant, 24f);
+        Ui.setCard(segTarget, this, p.surfaceContainerHigh, Color.TRANSPARENT, 22f);
+        reminderDivider.setBackgroundColor(p.outlineVariant);
+        Ui.tintSwitch(switchTarget, p);
+        Ui.tintSwitch(switchTemp, p);
+        styleTextButton(btnNotifGo);
+        styleTextButton(btnGithub);
+        styleSegments(new TextView[]{segTarget80, segTarget90, segTarget100},
+                new int[]{80, 90, 100}, ReminderPrefs.getTargetPercent(this));
+        swatchGray.setPalette(idlePalette, currentMode == AppTheme.Mode.IDLE,
+                p.primary, p.outlineVariant);
+        swatchRed.setPalette(lowPalette, currentMode == AppTheme.Mode.LOW,
+                p.primary, p.outlineVariant);
+        swatchGreen.setPalette(chargingPalette, currentMode == AppTheme.Mode.CHARGING,
+                p.primary, p.outlineVariant);
+    }
+
+    private void updateModeIndicators() {
+        Ui.setVisible(swatchGrayCurrent, currentMode == AppTheme.Mode.IDLE);
+        Ui.setVisible(swatchRedCurrent, currentMode == AppTheme.Mode.LOW);
+        Ui.setVisible(swatchGreenCurrent, currentMode == AppTheme.Mode.CHARGING);
+    }
+
+    /** Animates palette roles over half a second instead of recreating the Activity. */
+    private void animateThemeTo(AppTheme.Mode mode) {
+        final AppTheme.Palette from = palette;
+        final AppTheme.Palette to = AppTheme.palette(this, mode);
+        themeToken++;
+        final int token = themeToken;
+        if (themeAnimator != null) {
+            themeAnimator.cancel();
+        }
+        if (from == null) {
+            palette = to;
+            applyCurrentTheme();
+            return;
+        }
+        themeAnimator = ValueAnimator.ofFloat(0f, 1f);
+        themeAnimator.setDuration(520L);
+        themeAnimator.setInterpolator(new DecelerateInterpolator());
+        themeAnimator.addUpdateListener(animation -> {
+            if (token != themeToken) {
+                return;
+            }
+            palette = AppTheme.interpolate(from, to, (float) animation.getAnimatedValue());
+            applyCurrentTheme();
+        });
+        themeAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (token != themeToken) {
+                    return;
+                }
+                themeAnimator = null;
+                palette = to;
+                applyCurrentTheme();
+            }
+        });
+        themeAnimator.start();
+    }
+
     private void styleTextButton(TextView view) {
         Ui.styleButton(view, Color.TRANSPARENT, Color.TRANSPARENT,
                 palette.primary, 20f, palette.ripple);
     }
 
     private void applySystemBars() {
+        applySystemBarColors();
+        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private void applySystemBarColors() {
         Window window = getWindow();
         window.setStatusBarColor(palette.background);
         window.setNavigationBarColor(palette.surfaceContainer);
-        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        window.getDecorView().setSystemUiVisibility(flags);
     }
 
     // ---------------------------------------------------------------------
@@ -548,8 +766,8 @@ public class MainActivity extends Activity {
         AppTheme.Mode mode = AppTheme.modeFor(snapshot);
         if (mode != currentMode) {
             currentMode = mode;
-            recreate();
-            return;
+            updateModeIndicators();
+            animateThemeTo(mode);
         }
         if (refreshChart) {
             refreshChart(snapshot);
@@ -615,6 +833,27 @@ public class MainActivity extends Activity {
         tvHeroSub.setText(plugged
                 ? getString(R.string.hero_sub_charging, plug, health)
                 : getString(R.string.hero_sub_idle, snapshot.percent, health));
+
+        tvVoltage.setText(Formats.voltage(snapshot.voltageV));
+        tvCurrent.setText(plugged ? Formats.current(snapshot.currentMa)
+                : getString(R.string.value_unavailable));
+        tvHealth.setText(health);
+        String technology = snapshot.technology;
+        tvTechnology.setText(technology == null || technology.trim().isEmpty()
+                ? getString(R.string.value_unavailable) : technology);
+        if (plugged && activeForUi != null) {
+            tvDuration.setText(Formats.durationCompact(this,
+                    Math.max(0L, snapshot.timestamp - activeForUi.start)));
+            int added = snapshot.percent - activeForUi.startPct;
+            if (added > 0) {
+                tvAdded.setText(getString(R.string.detail_added_value, added));
+            } else {
+                tvAdded.setText(R.string.detail_added_zero);
+            }
+        } else {
+            tvDuration.setText(R.string.value_unavailable);
+            tvAdded.setText(R.string.value_unavailable);
+        }
 
         if (plugged && !full && !Float.isNaN(snapshot.powerW) && snapshot.powerW > 0f) {
             tvPower.setText(Formats.power(snapshot.powerW));
@@ -815,15 +1054,13 @@ public class MainActivity extends Activity {
                 new int[]{80, 90, 100}, ReminderPrefs.getTargetPercent(this));
         Ui.setVisible(cardNotif, !NotificationHelper.notificationsEnabled(this));
 
-        swatchGray.setPalette(AppTheme.palette(this, AppTheme.Mode.IDLE),
-                currentMode == AppTheme.Mode.IDLE);
-        swatchRed.setPalette(AppTheme.palette(this, AppTheme.Mode.LOW),
-                currentMode == AppTheme.Mode.LOW);
-        swatchGreen.setPalette(AppTheme.palette(this, AppTheme.Mode.CHARGING),
-                currentMode == AppTheme.Mode.CHARGING);
-        Ui.setVisible(swatchGrayCurrent, currentMode == AppTheme.Mode.IDLE);
-        Ui.setVisible(swatchRedCurrent, currentMode == AppTheme.Mode.LOW);
-        Ui.setVisible(swatchGreenCurrent, currentMode == AppTheme.Mode.CHARGING);
+        swatchGray.setPalette(idlePalette, currentMode == AppTheme.Mode.IDLE,
+                palette.primary, palette.outlineVariant);
+        swatchRed.setPalette(lowPalette, currentMode == AppTheme.Mode.LOW,
+                palette.primary, palette.outlineVariant);
+        swatchGreen.setPalette(chargingPalette, currentMode == AppTheme.Mode.CHARGING,
+                palette.primary, palette.outlineVariant);
+        updateModeIndicators();
     }
 
     private String loadVersionName() {
@@ -856,15 +1093,34 @@ public class MainActivity extends Activity {
         pageHome.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
         pageSave.setVisibility(tab == TAB_SAVE ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
-        styleNavItem(navHome, navHomeIndicator, navHomeIcon, navHomeLabel, tab == TAB_HOME);
-        styleNavItem(navSave, navSaveIndicator, navSaveIcon, navSaveLabel, tab == TAB_SAVE);
-        styleNavItem(navSettings, navSettingsIndicator, navSettingsIcon, navSettingsLabel,
-                tab == TAB_SETTINGS);
+        updatePageTitle();
+        styleNavItems();
         if (tab == TAB_SAVE) {
             refreshOptimizeUi();
         } else if (tab == TAB_SETTINGS) {
             refreshSettingsUi();
         }
+    }
+
+    private void updatePageTitle() {
+        int titleRes;
+        if (currentTab == TAB_SAVE) {
+            titleRes = R.string.tab_save;
+        } else if (currentTab == TAB_SETTINGS) {
+            titleRes = R.string.tab_settings;
+        } else {
+            titleRes = R.string.tab_dashboard;
+        }
+        tvPageTitle.setText(titleRes);
+    }
+
+    private void styleNavItems() {
+        styleNavItem(navHome, navHomeIndicator, navHomeIcon, navHomeLabel,
+                currentTab == TAB_HOME);
+        styleNavItem(navSave, navSaveIndicator, navSaveIcon, navSaveLabel,
+                currentTab == TAB_SAVE);
+        styleNavItem(navSettings, navSettingsIndicator, navSettingsIcon, navSettingsLabel,
+                currentTab == TAB_SETTINGS);
     }
 
     private void styleNavItem(View item, View indicator, ImageView icon, TextView label,
@@ -883,5 +1139,25 @@ public class MainActivity extends Activity {
 
     private void toast(int resId) {
         Toast.makeText(this, resId, Toast.LENGTH_SHORT).show();
+    }
+
+    private static final class ThemedText {
+        final TextView view;
+        final int role;
+
+        ThemedText(TextView view, int role) {
+            this.view = view;
+            this.role = role;
+        }
+    }
+
+    private static final class ThemedIcon {
+        final ImageView view;
+        final int role;
+
+        ThemedIcon(ImageView view, int role) {
+            this.view = view;
+            this.role = role;
+        }
     }
 }

@@ -37,6 +37,23 @@ public final class Formats {
         return String.format(Locale.US, "%.1f", celsius);
     }
 
+    public static String voltage(float volts) {
+        if (!valid(volts) || volts <= 0f) {
+            return "—";
+        }
+        return String.format(Locale.US, "%.2f V", volts);
+    }
+
+    public static String current(float milliamps) {
+        if (!valid(milliamps) || milliamps <= 0f) {
+            return "—";
+        }
+        if (milliamps >= 1000f) {
+            return String.format(Locale.US, "%.2f A", milliamps / 1000f);
+        }
+        return String.format(Locale.US, "%.0f mA", milliamps);
+    }
+
     public static String estimateShort(Context context, int minutes) {
         if (minutes <= 0) {
             return context.getString(R.string.value_full);
@@ -81,5 +98,21 @@ public final class Formats {
             return context.getString(R.string.duration_hours, hours);
         }
         return context.getString(R.string.duration_minutes, mins);
+    }
+
+    public static String durationCompact(Context context, long millis) {
+        if (millis < 60_000L) {
+            return context.getString(R.string.duration_lt_minute_compact);
+        }
+        int totalMinutes = Math.max(1, Math.round(millis / 60_000f));
+        int hours = totalMinutes / 60;
+        int mins = totalMinutes % 60;
+        if (hours > 0 && mins > 0) {
+            return context.getString(R.string.duration_hours_minutes_compact, hours, mins);
+        }
+        if (hours > 0) {
+            return context.getString(R.string.duration_hours_compact, hours);
+        }
+        return context.getString(R.string.duration_minutes_compact, mins);
     }
 }

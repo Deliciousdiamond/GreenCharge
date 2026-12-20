@@ -16,8 +16,8 @@ public class PaletteSwatchView extends View {
     private final Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
 
-    private final int highlightColor;
-    private final int defaultOutlineColor;
+    private int highlightColor;
+    private int defaultOutlineColor;
     private AppTheme.Palette palette;
     private boolean highlighted;
 
@@ -34,6 +34,16 @@ public class PaletteSwatchView extends View {
     public void setPalette(AppTheme.Palette palette, boolean highlighted) {
         this.palette = palette;
         this.highlighted = highlighted;
+        invalidate();
+    }
+
+    /** Includes the surrounding theme colors so selection rings also animate. */
+    public void setPalette(AppTheme.Palette palette, boolean highlighted,
+                           int highlightColor, int outlineColor) {
+        this.palette = palette;
+        this.highlighted = highlighted;
+        this.highlightColor = highlightColor;
+        this.defaultOutlineColor = outlineColor;
         invalidate();
     }
 
